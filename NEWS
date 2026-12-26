@@ -1,3 +1,13 @@
+Robuddy 0.2.0 (2026-12-26)
+--------------------------
+
+* New Code page: build programs from colorful blocks, made for kids and
+  everyone else. It uses Blockly and works offline.
+* Blocks for exact driving and turning, the lift and the head, faces, text,
+  lights, animations, notes, loops, conditions and variables.
+* Programs can start when a cube is tapped.
+* Five example programs. Programs are saved automatically.
+
 Robuddy 0.1.0 (2026-12-26)
 --------------------------
 

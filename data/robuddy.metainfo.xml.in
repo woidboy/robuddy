@@ -60,6 +60,16 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.2.0" date="2026-12-26">
+      <description>
+        <ul>
+          <li>New Code page: build programs from colorful blocks, made for kids and everyone else</li>
+          <li>Blocks for exact driving and turning, faces, lights, animations, notes, loops and more</li>
+          <li>Programs can start when a cube is tapped</li>
+          <li>Five example programs</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-26">
       <description>
         <p>First release.</p>
