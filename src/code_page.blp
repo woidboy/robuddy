@@ -73,7 +73,27 @@ template $RobuddyCodePage: Adw.Bin {
       StackPage {
         name: "editor";
 
-        child: Adw.Bin editor_bin {};
+        child: Overlay {
+          child: Adw.Bin editor_bin {};
+
+          [overlay]
+          Picture camera_picture {
+            visible: false;
+            can-target: false;
+            halign: start;
+            valign: end;
+            margin-start: 92;
+            margin-bottom: 24;
+            width-request: 160;
+            height-request: 120;
+            overflow: hidden;
+            alternative-text: _("Camera picture");
+
+            styles [
+              "camera-preview",
+            ]
+          }
+        };
       }
 
       StackPage {

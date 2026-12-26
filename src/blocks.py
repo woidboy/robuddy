@@ -9,9 +9,15 @@ COLORS = {
     "purple": (150, 0, 255), "pink": (255, 0, 120),
 }
 
-# From the GNOME palette. All are dark enough for white text.
-RED, BLUE, PURPLE, ORANGE, BROWN, GREEN, GRAY = (
-    "#c01c28", "#1c71d8", "#813d9c", "#c64600", "#865e3c", "#26a269", "#5e5c64")
+# From the GNOME palette and accent colors.
+RED, BLUE, PURPLE, ORANGE, BROWN, GREEN, GRAY, TEAL, PINK = (
+    "#c01c28", "#1c71d8", "#813d9c", "#c64600", "#865e3c", "#26a269", "#5e5c64", "#2190a4", "#d56199")
+
+
+def pretty_name(name: str) -> str:
+    """Turn the name of an animation, such as anim_launch_wakeup_01, into "Launch wakeup 01"."""
+    name = name.removeprefix("anim_").replace("_", " ").strip()
+    return name[:1].upper() + name[1:]
 
 
 def get_color_names() -> list[tuple[str, str]]:
@@ -101,6 +107,9 @@ def get_block_definitions() -> list[dict]:
         return {"type": "robuddy_" + kind, "message0": message, "args0": list(args), "colour": RED,
                 "nextStatement": None, "tooltip": tooltip}
 
+    seen = [(_("a face"), "face"), (_("something red"), "red"), (_("something yellow"), "yellow"),
+            (_("something green"), "green"), (_("something blue"), "blue")]
+    movement = [(_("something that moves"), "movement")]
     cubes = [(_("any cube"), "any"), (_("cube 1"), "1"), (_("cube 2"), "2"), (_("cube 3"), "3")]
     all_cubes = [(_("all cubes"), "any")] + cubes[1:]
     return [
@@ -108,6 +117,9 @@ def get_block_definitions() -> list[dict]:
         hat("start", _("when program starts"), tooltip=_("Runs the blocks below when you press Run")),
         hat("when_tapped", _("when %1 is tapped"), menu("CUBE", cubes),
             tooltip=_("Runs the blocks below each time you tap the cube")),
+
+        hat("when_seen", _("when Cozmo sees %1"), menu("WHAT", seen + movement),
+            tooltip=_("Runs the blocks below each time this comes into the camera picture")),
 
         statement("drive", BLUE, _("drive %1 %2 cm"),
                   menu("DIR", [(_("forward"), "forward"), (_("backward"), "backward")]), value("CM", "Number")),
@@ -126,14 +138,22 @@ def get_block_definitions() -> list[dict]:
             (_("steady"), "solid"), (_("blinking"), "blink"), (_("pulsing"), "pulse")])),
         statement("cube_light", PURPLE, _("make %1 %2"), menu("CUBE", all_cubes), menu("COLOR", get_color_names())),
 
-        statement("act", ORANGE, _("%1"), menu("ANIM", get_animations())),
-        statement("note", ORANGE, _("play note %1 %2"), menu("NOTE", get_notes()), menu("LENGTH", [
+        statement("act", ORANGE, _("animation: %1"), menu("ANIM", get_animations())),
+        statement("animation", ORANGE, _("other animation: %1"),
+                  {"type": "field_animation", "name": "ANIM", "value": "anim_launch_wakeup_01"},
+                  tooltip=_("Tap the name to choose from all of Cozmo’s animations")),
+        statement("note", PINK, _("play note %1 %2"), menu("NOTE", get_notes()), menu("LENGTH", [
             (_("short"), "0.25"), (_("medium"), "0.5"), (_("long"), "1")])),
 
         statement("wait", BROWN, _("wait %1 seconds"), value("SECONDS", "Number")),
         statement("wait_until", BROWN, _("wait until %1"), value("COND", "Boolean")),
         {"type": "robuddy_forever", "message0": _("repeat forever"), "message1": "%1",
          "args1": [{"type": "input_statement", "name": "DO"}], "colour": BROWN, "previousStatement": None},
+
+        statement("look_at", TEAL, _("turn towards %1"), menu("WHAT", seen),
+                  tooltip=_("Turns until this is in the middle of the camera picture")),
+        {"type": "robuddy_sees", "message0": _("Cozmo sees %1"), "output": "Boolean", "colour": TEAL,
+         "args0": [menu("WHAT", seen + movement)]},
 
         {"type": "robuddy_sense", "message0": _("Cozmo is %1"), "output": "Boolean", "colour": GREEN,
          "args0": [menu("WHAT", [(_("at an edge"), "edge"), (_("in the air"), "picked_up"),
@@ -164,12 +184,16 @@ def get_toolbox() -> dict:
 
     text = {"type": "text", "fields": {"TEXT": _("Hello!")}}
     return {"kind": "categoryToolbox", "contents": [
-        category(_("Start"), RED, block("robuddy_start"), block("robuddy_when_tapped")),
+        category(_("Start"), RED, block("robuddy_start"), block("robuddy_when_tapped"),
+                 block("robuddy_when_seen")),
         category(_("Move"), BLUE, block("robuddy_drive", CM=number(10)), block("robuddy_turn", DEG=number(90)),
                  block("robuddy_speed"), block("robuddy_lift"), block("robuddy_head")),
         category(_("Show"), PURPLE, block("robuddy_face"), block("robuddy_text", TEXT=text),
                  block("robuddy_backpack"), block("robuddy_cube_light")),
-        category(_("Play"), ORANGE, block("robuddy_act"), block("robuddy_note")),
+        category(_("Animations"), ORANGE, block("robuddy_act"), block("robuddy_animation")),
+        category(_("Music"), PINK, *(
+            {"kind": "block", "type": "robuddy_note", "fields": {"NOTE": note}} for note in ("c5", "e5", "g5"))),
+        category(_("Camera"), TEAL, block("robuddy_when_seen"), block("robuddy_sees"), block("robuddy_look_at")),
         category(_("Control"), BROWN, block("robuddy_wait", SECONDS=number(1)),
                  block("controls_repeat_ext", TIMES=number(3)), block("robuddy_forever"), block("controls_if"),
                  block("controls_ifelse"), block("robuddy_wait_until")),

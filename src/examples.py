@@ -83,6 +83,32 @@ def get_examples() -> list[tuple[str, dict]]:
                 ]}),
             ]}),
         ])),
+        (_("Say Hello"), _build([
+            _b("when_seen", WHAT="face"),
+            _b("look_at", WHAT="face"),
+            _b("face", FACE="Happiness"),
+            _b("backpack", COLOR="green", EFFECT="solid"),
+            _b("act", ANIM="anim_greeting_happy_01"),
+            _b("backpack", COLOR="off", EFFECT="solid"),
+        ], [
+            start,
+            _b("head", POS="up"),
+        ])),
+        (_("Find Something Red"), _build([
+            start,
+            _b("speed", SPEED="slow"),
+            _b("head", POS="ahead"),
+            _b("lift", POS="down"),
+            _b("forever", {"DO": [
+                _builtin("controls_ifelse", {"IF0": [_b("sees", WHAT="red")], "DO0": [
+                    _b("look_at", WHAT="red"),
+                    _b("drive", {"CM": 5}, DIR="forward"),
+                ], "ELSE": [
+                    _b("turn", {"DEG": 30}, DIR="left"),
+                    _b("wait", {"SECONDS": 1}),
+                ]}),
+            ]}),
+        ])),
         (_("Do Not Lift Me"), _build([
             start,
             _b("forever", {"DO": [

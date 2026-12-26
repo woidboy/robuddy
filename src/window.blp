@@ -8,7 +8,7 @@ template $RobuddyWindow: Adw.ApplicationWindow {
   height-request: 294;
 
   Adw.Breakpoint {
-    condition ("max-width: 700sp")
+    condition ("max-width: 780sp and min-height: 480sp")
 
     setters {
       switcher_bar.reveal: true;
@@ -153,6 +153,28 @@ menu primary_menu {
   }
 
   section {
+    submenu {
+      label: _("_Language");
+
+      item {
+        label: _("Same as the System");
+        action: "app.language";
+        target: "";
+      }
+
+      item {
+        label: "Deutsch";
+        action: "app.language";
+        target: "de";
+      }
+
+      item {
+        label: "English";
+        action: "app.language";
+        target: "en";
+      }
+    }
+
     item {
       label: _("_Keyboard Shortcuts");
       action: "app.shortcuts";

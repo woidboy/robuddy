@@ -1,6 +1,8 @@
 data/robuddy.desktop.in
 data/robuddy.metainfo.xml.in
 src/__init__.py
+src/animation_dialog.blp
+src/animation_dialog.py
 src/blocks.py
 src/code_page.blp
 src/code_page.py
@@ -28,5 +30,6 @@ src/robot_dialog.blp
 src/robot_dialog.py
 src/shortcuts-dialog.blp
 src/simulator.py
+src/vision.py
 src/window.blp
 src/window.py

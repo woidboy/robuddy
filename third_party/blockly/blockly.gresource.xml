@@ -15,6 +15,7 @@
     <file compressed="true">media/quote1.png</file>
     <file compressed="true">media/resize-handle.svg</file>
     <file compressed="true">media/sprites.svg</file>
+    <file compressed="true">msg/de.js</file>
     <file compressed="true">msg/en.js</file>
   </gresource>
 </gresources>

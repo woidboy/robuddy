@@ -29,6 +29,9 @@ class RobuddyApplication(Adw.Application):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", callback)
             self.add_action(action)
+        self.settings = Gio.Settings.new(app_id)
+        self.add_action(self.settings.create_action("language"))
+        self.settings.connect("changed::language", lambda *_: self.on_language_changed())
         self.set_accels_for_action("app.quit", ["<Control>q"])
         self.set_accels_for_action("window.close", ["<Control>w"])
         for i in range(5):
@@ -51,6 +54,12 @@ class RobuddyApplication(Adw.Application):
     def close(self) -> None:
         for window in self.get_windows():
             window.close()
+
+    def on_language_changed(self) -> None:
+        # Shown in both languages, as only one of them may be understood.
+        window = self.get_active_window()
+        if window:
+            window.toast("Restart the app to change the language · App neu starten, um die Sprache zu ändern")
 
     def on_about(self, *_args) -> None:
         about = Adw.AboutDialog(

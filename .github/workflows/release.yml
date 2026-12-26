@@ -26,11 +26,13 @@ jobs:
             python3-flatbuffers python3-gi python3-gi-cairo python3-numpy python3-pil python3-pip \
             python3-pytest python3-setuptools python3-soundfile python3-wheel
       - uses: actions/checkout@v7
-      - name: Install PyCozmo at the commit from the manifest
+      - name: Install PyCozmo and OpenCV in the versions from the manifest
         run: |
           commit=$(jq -r '.modules[] | select(.name == "pycozmo") | .sources[0].commit' io.github.woidboy.Robuddy.json)
           pip install --break-system-packages --no-deps --no-build-isolation \
             "git+https://github.com/zayfod/pycozmo@$commit"
+          # The same version as in the Flatpak. That of Ubuntu is too old for the face detection.
+          pip install --break-system-packages --no-deps --only-binary :all: opencv-python-headless==5.1.0.95
       - name: Configure
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"

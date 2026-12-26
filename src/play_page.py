@@ -4,12 +4,7 @@ from gettext import gettext as _
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from . import resources
-
-
-def pretty_name(name: str) -> str:
-    """Turn anim_launch_wakeup_01 into "Launch wakeup 01"."""
-    name = name.removeprefix("anim_").replace("_", " ").strip()
-    return name[:1].upper() + name[1:]
+from .blocks import pretty_name
 
 
 @Gtk.Template(resource_path="/app/robuddy/play_page.ui")
@@ -51,7 +46,7 @@ class RobuddyPlayPage(Adw.Bin):
         if not resources.available():
             self.stack.set_visible_child_name("missing")
         elif self.robot.animations_loaded:
-            self.stack.set_visible_child_name("list")
+            self._show_list()       # The Code page may have loaded them.
         elif self.robot.connected:
             self._loading = True
             self.stack.set_visible_child_name("loading")
@@ -67,7 +62,11 @@ class RobuddyPlayPage(Adw.Bin):
             self.stack.set_visible_child_name("missing")
             self.toast(_("Could not load the animations"))
             return
-        self._names.splice(0, self._names.get_n_items(), self.robot.animation_names)
+        self._show_list()
+
+    def _show_list(self) -> None:
+        if not self._names.get_n_items():
+            self._names.splice(0, 0, self.robot.animation_names)
         self.stack.set_visible_child_name("list")
 
     def _matches(self, item) -> bool:

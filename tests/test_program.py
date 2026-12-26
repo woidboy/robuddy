@@ -2,6 +2,8 @@
 
 import json
 import math
+import re
+from pathlib import Path
 
 import pytest
 from pycozmo import protocol_encoder as proto
@@ -40,7 +42,7 @@ def test_every_block_can_run():
     assert kinds <= set(toolbox)
     for kind in [*toolbox, "variables_get", "variables_set", "math_change"]:
         assert hasattr(Runner, "_do_" + kind) or hasattr(Runner, "_get_" + kind) \
-            or kind in ("robuddy_start", "robuddy_when_tapped"), kind
+            or kind in ("robuddy_start", "robuddy_when_tapped", "robuddy_when_seen"), kind
 
 
 def test_examples_use_known_blocks_and_values():
@@ -142,6 +144,16 @@ def test_errors_are_reported(result):
     assert isinstance(result.run([_b("drive", {"CM": 5}, DIR="forward")]), ProgramError)
     result.done.clear()
     assert isinstance(result.run([START, _b("from_the_future")]), ProgramError)
+
+
+def test_translations_keep_placeholders():
+    for path in (Path(__file__).parent.parent / "po").glob("*.po"):
+        text = re.sub(r'"\n"', "", path.read_text("utf-8"))
+        pairs = re.findall(r'^msgid "(.*)"\nmsgstr "(.*)"$', text, re.M)
+        assert len(pairs) > 200
+        for source, translation in pairs[1:]:
+            pattern = r"%\d|{[^}]*}"
+            assert translation and sorted(re.findall(pattern, source)) == sorted(re.findall(pattern, translation)), source
 
 
 def test_programs(tmp_path, monkeypatch):

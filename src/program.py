@@ -15,6 +15,7 @@ from gettext import gettext as _
 
 from gi.repository import GLib
 
+from . import vision
 from .blocks import COLORS, get_faces, get_notes
 
 TICK_MS = 33
@@ -31,6 +32,7 @@ TURN_GAIN = 1.5             # mm/s of speed for each degree that is left.
 DRIVE_TOLERANCE = 2.0       # mm
 TURN_TOLERANCE = 2.0        # degrees
 STUCK_SECONDS = 1.5
+SIGHT_PAUSE = 1.5           # Seconds out of sight before something counts as seen again.
 
 COMPARE = {"EQ": operator.eq, "NEQ": operator.ne, "LT": operator.lt, "LTE": operator.le,
            "GT": operator.gt, "GTE": operator.ge}
@@ -53,7 +55,13 @@ def walk(state: dict):
 
 
 def uses_animations(state: dict) -> bool:
-    return any(block["type"] == "robuddy_act" for block in walk(state))
+    return any(block["type"] in ("robuddy_act", "robuddy_animation") for block in walk(state))
+
+
+def get_wanted_sights(state: dict) -> set[str]:
+    """What the camera has to look for in this program."""
+    return {block["fields"]["WHAT"] for block in walk(state)
+            if block["type"] in ("robuddy_when_seen", "robuddy_sees", "robuddy_look_at")}
 
 
 def is_enabled(block: dict) -> bool:
@@ -78,13 +86,17 @@ def to_text(value) -> str:
 
 
 class Runner:
-    def __init__(self, robot, on_step=lambda block_id: None, on_finished=lambda error: None) -> None:
+    def __init__(self, robot, on_step=lambda block_id: None, on_finished=lambda error: None,
+                 on_picture=lambda image, detections: None) -> None:
         self.robot = robot
         self.on_step = on_step
         self.on_finished = on_finished
         self.running = False
         self._tasks: dict[str, object] = {}
         self._tap_hats: list[dict] = []
+        self._sight_hats: list[dict] = []
+        self._in_sight: dict[str, float] = {}
+        self.watcher = vision.Watcher(robot, on_picture)
         self._timer = 0
         robot.connect("cube-tapped", lambda _r, number: self._on_cube_tapped(number))
 
@@ -96,13 +108,20 @@ class Runner:
         tops = [block for block in state.get("blocks", {}).get("blocks", []) if is_enabled(block)]
         starts = [block for block in tops if block["type"] == "robuddy_start"]
         self._tap_hats = [block for block in tops if block["type"] == "robuddy_when_tapped"]
-        if not starts and not self._tap_hats:
+        self._sight_hats = [block for block in tops if block["type"] == "robuddy_when_seen"]
+        if not starts and not self._tap_hats and not self._sight_hats:
             self.on_finished(ProgramError(_("Begin with a block from “Start”")))
+            return
+        sights = get_wanted_sights(state)
+        if sights and not vision.available():
+            self.on_finished(ProgramError(_("The camera blocks need OpenCV, which is not installed")))
             return
         self._variables: dict[str, object] = {}
         self._speed = "normal"
         self._tasks = {block["id"]: self._run_stack(block.get("next", {}).get("block")) for block in starts}
         self._connect_cubes(state)
+        self._in_sight = {}
+        self.watcher.start(sights)
         self.running = True
         self._timer = GLib.timeout_add(TICK_MS, self._tick)
 
@@ -112,12 +131,15 @@ class Runner:
             self._timer = 0
         self.running = False
         self._tap_hats = []
+        self._sight_hats = []
+        self.watcher.stop()
         tasks, self._tasks = self._tasks, {}
         for task in tasks.values():
             task.close()        # Runs the "finally" parts, which stop the wheels.
         self.on_step(None)
 
     def _tick(self) -> bool:
+        self._check_sights()
         for key, task in list(self._tasks.items()):
             try:
                 next(task)
@@ -128,7 +150,7 @@ class Runner:
                 return GLib.SOURCE_REMOVE
             if not self.running:
                 return GLib.SOURCE_REMOVE
-        if not self._tasks and not self._tap_hats:
+        if not self._tasks and not self._tap_hats and not self._sight_hats:
             self._finish(None)
             return GLib.SOURCE_REMOVE
         return GLib.SOURCE_CONTINUE
@@ -149,6 +171,19 @@ class Runner:
             # A second tap does not restart a stack that still runs.
             if block["fields"]["CUBE"] in ("any", str(number)) and block["id"] not in self._tasks:
                 self._tasks[block["id"]] = self._run_stack(block.get("next", {}).get("block"))
+
+    def _check_sights(self) -> None:
+        now = time.monotonic()
+        for block in self._sight_hats:
+            what, key = block["fields"]["WHAT"], block["id"]
+            if self.watcher.find(what):
+                # Run again only after it was out of sight for a moment.
+                is_new = now - self._in_sight.get(what, 0.0) > SIGHT_PAUSE
+                if is_new and key not in self._tasks:
+                    self._tasks[key] = self._run_stack(block.get("next", {}).get("block"))
+        for block in self._sight_hats:
+            if self.watcher.find(block["fields"]["WHAT"]):
+                self._in_sight[block["fields"]["WHAT"]] = now
 
     # Statements
 
@@ -277,6 +312,28 @@ class Runner:
         finally:
             if self.robot.animating:
                 self.robot.stop_everything()
+
+    _do_robuddy_animation = _do_robuddy_act
+
+    def _do_robuddy_look_at(self, block):
+        """Turn and tilt the head until something is in the middle of the picture."""
+        what = block["fields"]["WHAT"]
+        for _i in range(3):
+            # The picture is late, so only trust one from after the last movement.
+            yield from self._wait_for(lambda: not self.robot.moving, 2.0)
+            start = time.monotonic() + 0.3
+            yield from self._wait_for(lambda: self.watcher.find(what, start), 1.5)
+            seen = self.watcher.find(what, start)
+            if not seen or (abs(seen.angle) < 4 and abs(seen.y) < 0.35):
+                return
+            if abs(seen.y) >= 0.35:
+                tilt = math.radians(seen.y * vision.HORIZONTAL_VIEW * 0.75 / 2)
+                self.robot.set_head(self.robot.read().head + tilt)
+            if abs(seen.angle) >= 4:
+                yield from self._move(abs(seen.angle), -1 if seen.angle > 0 else 1, turn=True)
+
+    def _get_robuddy_sees(self, block):
+        return self.watcher.find(block["fields"]["WHAT"]) is not None
 
     def _do_robuddy_note(self, block):
         notes = dict((value, frequency) for _name, value, frequency in get_notes())

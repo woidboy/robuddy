@@ -1,0 +1,55 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $RobuddyAnimationDialog: Adw.Dialog {
+  title: _("Choose an Animation");
+  content-width: 420;
+  content-height: 600;
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    [top]
+    SearchEntry search_entry {
+      margin-start: 12;
+      margin-end: 12;
+      margin-bottom: 6;
+      placeholder-text: _("Search animations");
+      search-changed => $on_search_changed();
+    }
+
+    content: Stack stack {
+      StackPage {
+        name: "results";
+
+        child: ScrolledWindow {
+          hscrollbar-policy: never;
+
+          child: ListView list_view {
+            single-click-activate: true;
+            activate => $on_activated();
+
+            styles [
+              "navigation-sidebar",
+            ]
+          };
+        };
+      }
+
+      StackPage {
+        name: "empty";
+
+        child: Adw.StatusPage {
+          icon-name: "edit-find-symbolic";
+          title: _("No Results Found");
+          description: _("Try a different search");
+
+          styles [
+            "compact",
+          ]
+        };
+      }
+    };
+  };
+}

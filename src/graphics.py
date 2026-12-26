@@ -6,7 +6,7 @@ import gi
 
 gi.require_version("PangoCairo", "1.0")
 from gi.repository import Gdk, GLib, Pango, PangoCairo
-from PIL import Image
+from PIL import Image, ImageDraw
 from pycozmo import expressions, procedural_face
 
 FACE_SIZE = (128, 64)
@@ -17,6 +17,15 @@ def texture_from_image(image: Image.Image) -> Gdk.Texture:
     image = image.convert("RGB")
     return Gdk.MemoryTexture.new(
         image.width, image.height, Gdk.MemoryFormat.R8G8B8, GLib.Bytes.new(image.tobytes()), image.width * 3)
+
+
+def marked_texture(image: Image.Image, boxes) -> Gdk.Texture:
+    """Mark what was found in a camera picture, and make it small enough for a preview."""
+    image = image.convert("RGB")
+    draw = ImageDraw.Draw(image)
+    for box in boxes:
+        draw.rounded_rectangle(box, 8, outline=(248, 228, 92), width=5)
+    return texture_from_image(image.resize((160, 120), Image.Resampling.BILINEAR))
 
 
 def face_image(kind: str) -> Image.Image:

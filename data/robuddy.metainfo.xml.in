@@ -18,7 +18,7 @@
     <p>Robuddy is an independent project. It is not affiliated with the makers of Cozmo. The app and its icon were made with the help of AI.</p>
   </description>
   <developer id="io.github.woidboy">
-    <name>woidboy</name>
+    <name translate="no">woidboy</name>
   </developer>
   <url type="homepage">https://github.com/woidboy/robuddy</url>
   <url type="bugtracker">https://github.com/woidboy/robuddy/issues</url>

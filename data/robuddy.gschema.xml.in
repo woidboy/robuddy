@@ -18,6 +18,11 @@
       <default>50</default>
       <summary>Volume of the robot, in percent</summary>
     </key>
+    <key name="language" type="s">
+      <choices><choice value=""/><choice value="de"/><choice value="en"/></choices>
+      <default>""</default>
+      <summary>Language of the app, or empty for that of the system</summary>
+    </key>
     <key name="program" type="s">
       <default>""</default>
       <summary>Name of the program that was open last</summary>

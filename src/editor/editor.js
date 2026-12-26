@@ -23,13 +23,36 @@ const editor = (() => {
   Blockly.dialog.setConfirm((message, callback) => ask("confirm", message, "", (answer) => callback(answer !== null)));
   Blockly.dialog.setPrompt((message, value, callback) => ask("prompt", message, value, callback));
 
+  // Shows the name of an animation. A tap opens the list of all animations in the app.
+  class AnimationField extends Blockly.Field {
+    constructor(value) {
+      super(Blockly.Field.SKIP_SETUP);
+      this.SERIALIZABLE = true;
+      this.CURSOR = "pointer";
+      this.setValue(value);
+    }
+    static fromJson(options) { return new this(options.value); }
+    getText_() {
+      const name = this.getValue().replace(/^anim_/, "").replaceAll("_", " ").trim();
+      return name.charAt(0).toUpperCase() + name.slice(1) + " …";
+    }
+    showEditor_() {
+      ask("animation", "", this.getValue(), (value) => { if (value) this.setValue(value); });
+    }
+  }
+  Blockly.fieldRegistry.register("field_animation", AnimationField);
+
   const makeTheme = (dark) => Blockly.Theme.defineTheme(dark ? "robuddy-dark" : "robuddy-light", {
     name: dark ? "robuddy-dark" : "robuddy-light",
     base: Blockly.Themes.Zelos,
     blockStyles: Object.fromEntries(Object.entries({
       logic_blocks: "#26a269", math_blocks: "#26a269", text_blocks: "#26a269",
       loop_blocks: "#865e3c", variable_blocks: "#5e5c64", variable_dynamic_blocks: "#5e5c64",
-    }).map(([name, colour]) => [name, {colourPrimary: colour}])),
+    }).map(([name, colour]) => [name, {
+      colourPrimary: colour,
+      colourSecondary: Blockly.utils.colour.blend("#ffffff", colour, 0.25),
+      colourTertiary: Blockly.utils.colour.blend("#000000", colour, 0.2),
+    }])),
     fontStyle: {family: '"Adwaita Sans", Cantarell, sans-serif', weight: "600", size: 12},
     componentStyles: dark ? {
       workspaceBackgroundColour: "#1d1d20", toolboxBackgroundColour: "#2e2e32", toolboxForegroundColour: "#ffffff",

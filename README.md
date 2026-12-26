@@ -13,7 +13,11 @@ libadwaita and [PyCozmo](https://github.com/zayfod/pycozmo), so it needs no Anki
 - **Faces**: 24 expressions, and any text on the display
 - **Play**: sound files, and Cozmo's original animations with their sounds
 - **Lights**: backpack and cubes
-- **Code**: build programs from blocks, for kids and everyone else, with [Blockly](https://www.blockly.com)
+- **Code**: build programs from blocks, for kids and everyone else, with [Blockly](https://www.blockly.com).
+  Programs can react to cubes, and to faces, colors and movement in the camera picture. Pictures never
+  leave the device.
+
+In English and German. The app follows the language of the system, or choose one in the main menu.
 
 | Desktop | Phone |
 | --- | --- |
@@ -84,6 +88,8 @@ If the connection fails although the Wi-Fi works, check for a VPN or a firewall 
 | `src/code_page.py`, `src/editor/` | The block editor: a web view with Blockly, which works offline |
 | `src/blocks.py`, `src/examples.py` | The blocks and the example programs |
 | `src/program.py` | Runs block programs. Has the speeds and tolerances for exact driving. |
+| `src/vision.py` | Finds faces, colors and movement in the camera picture, with OpenCV |
+| `po/` | Translations. `po/de.po` is the German one. |
 | `src/joystick.py` | The stick widget |
 | `src/resources.py` | Download of the original animations |
 
@@ -106,4 +112,5 @@ commit, and push a tag such as `v0.1.0`. This publishes the source tarball and b
 
 ## License
 
-GPL-3.0-or-later. PyCozmo is under the MIT license. Blockly, in `third_party/blockly`, is under the Apache License 2.0. This project is not affiliated with the makers of Cozmo.
+GPL-3.0-or-later. PyCozmo is under the MIT license. Blockly, in `third_party/blockly`, is under the Apache License 2.0,
+and the face detection model YuNet, in `third_party/yunet`, under the MIT license. This project is not affiliated with the makers of Cozmo.

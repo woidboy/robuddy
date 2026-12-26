@@ -20,11 +20,25 @@ LOCALEDIR = "@LOCALEDIR@"
 sys.path.insert(1, PKGDATADIR)
 signal.signal(signal.SIGINT, signal.SIG_DFL)
 
+language = Gio.Settings.new("@APP_ID@").get_string("language")
+if language:
+    os.environ["LANGUAGE"] = language
+    system = next(filter(None, map(os.environ.get, ("LC_ALL", "LC_MESSAGES", "LANG"))), "C")
+    if system.split(".")[0] in ("C", "POSIX"):
+        # LANGUAGE has no effect in the C locale, which some phones use. This has to be in the
+        # environment, as GTK sets the locale again.
+        os.environ["LANG"] = system
+        os.environ.pop("LC_ALL", None)
+        os.environ["LC_MESSAGES"] = "en_US.UTF-8"
+
 try:
     locale.setlocale(locale.LC_ALL, "")
+except locale.Error:
+    os.environ.pop("LC_MESSAGES", None)
+try:
     locale.bindtextdomain("robuddy", LOCALEDIR)
     locale.textdomain("robuddy")
-except (AttributeError, locale.Error):
+except AttributeError:
     pass
 gettext.bindtextdomain("robuddy", LOCALEDIR)
 gettext.textdomain("robuddy")

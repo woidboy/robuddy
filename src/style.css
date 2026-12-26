@@ -41,3 +41,9 @@
 .swatch-off {
   background: linear-gradient(to top right, transparent 47%, var(--error-color) 47%, var(--error-color) 53%, transparent 53%);
 }
+
+.camera-preview {
+  border-radius: 12px;
+  background-color: black;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 40%);
+}

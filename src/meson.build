@@ -1,5 +1,6 @@
 blueprints = custom_target('blueprints',
   input: files(
+    'animation_dialog.blp',
     'code_page.blp',
     'connect_page.blp',
     'drive_page.blp',
@@ -36,6 +37,7 @@ configure_file(
 
 install_data(
   '__init__.py',
+  'animation_dialog.py',
   'blocks.py',
   'code_page.py',
   'connect_page.py',
@@ -54,6 +56,7 @@ install_data(
   'robot.py',
   'robot_dialog.py',
   'simulator.py',
+  'vision.py',
   'window.py',
   install_dir: pkgdatadir / 'robuddy',
 )

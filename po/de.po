@@ -1,0 +1,1304 @@
+# German translation of Robuddy.
+# This file is distributed under the same license as Robuddy.
+msgid ""
+msgstr ""
+"Project-Id-Version: robuddy\n"
+"Report-Msgid-Bugs-To: https://github.com/woidboy/robuddy/issues\n"
+"POT-Creation-Date: 2026-12-26 23:06+0100\n"
+"PO-Revision-Date: 2026-12-26 22:00+0000\n"
+"Last-Translator: woidboy\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: data/robuddy.desktop.in:2 data/robuddy.metainfo.xml.in:6 src/main.py:66 src/window.blp:5
+msgid "Robuddy"
+msgstr "Robuddy"
+
+#: data/robuddy.desktop.in:3 data/robuddy.metainfo.xml.in:7
+msgid "Control your Cozmo robot"
+msgstr "Steuere deinen Cozmo-Roboter"
+
+#: data/robuddy.desktop.in:9
+msgid "cozmo;robot;anki;remote;"
+msgstr "cozmo;robot;roboter;anki;fernbedienung;programmieren;"
+
+#: data/robuddy.metainfo.xml.in:9
+msgid ""
+"Robuddy connects to a Cozmo robot over Wi-Fi, on your desktop or your phone. There is no account "
+"and no cloud."
+msgstr ""
+"Robuddy verbindet sich über WLAN mit einem Cozmo-Roboter, am Computer oder am Handy. Ohne Konto "
+"und ohne Cloud."
+
+#: data/robuddy.metainfo.xml.in:11
+msgid "Drive with a touch stick, the mouse or the keyboard, and see through Cozmo’s camera"
+msgstr "Mit dem Finger, der Maus oder der Tastatur fahren und durch Cozmos Kamera sehen"
+
+#: data/robuddy.metainfo.xml.in:12
+msgid "Move the head and the lift"
+msgstr "Kopf und Lift bewegen"
+
+#: data/robuddy.metainfo.xml.in:13
+msgid "Show faces and text on the display"
+msgstr "Gesichter und Text auf dem Display zeigen"
+
+#: data/robuddy.metainfo.xml.in:14
+msgid "Play sounds and Cozmo’s original animations"
+msgstr "Klänge und Cozmos Original-Animationen abspielen"
+
+#: data/robuddy.metainfo.xml.in:15
+msgid "Color the lights of the backpack and the cubes"
+msgstr "Die Lichter von Rucksack und Würfeln einfärben"
+
+#: data/robuddy.metainfo.xml.in:16
+msgid "Build your own programs from blocks, made for kids and everyone else"
+msgstr "Eigene Programme aus Blöcken bauen, für Kinder und alle anderen"
+
+#. Gtk.License.GPL_3_0
+#: data/robuddy.metainfo.xml.in:18 src/main.py:73
+msgid ""
+"Robuddy is an independent project. It is not affiliated with the makers of Cozmo. The app and its "
+"icon were made with the help of AI."
+msgstr ""
+"Robuddy ist ein unabhängiges Projekt und steht in keiner Verbindung zu den Herstellern von Cozmo. "
+"Die App und ihr Symbol wurden mit Hilfe von KI erstellt."
+
+#: data/robuddy.metainfo.xml.in:28
+msgid "Drive and see through the camera"
+msgstr "Fahren und durch die Kamera sehen"
+
+#: data/robuddy.metainfo.xml.in:32
+msgid "Show expressions and text on the face"
+msgstr "Gesichtsausdrücke und Text zeigen"
+
+#: data/robuddy.metainfo.xml.in:36
+msgid "Color the backpack and the cubes"
+msgstr "Rucksack und Würfel einfärben"
+
+#: data/robuddy.metainfo.xml.in:40
+msgid "Build programs from blocks"
+msgstr "Programme aus Blöcken bauen"
+
+#: data/robuddy.metainfo.xml.in:44
+msgid "All controls fit on a phone"
+msgstr "Alles passt auch auf ein Handy"
+
+#: data/robuddy.metainfo.xml.in:66
+msgid "Now also in German"
+msgstr "Jetzt auch auf Deutsch"
+
+#: data/robuddy.metainfo.xml.in:67
+msgid "Camera blocks: react to faces, colors and movement"
+msgstr "Kamera-Blöcke: auf Gesichter, Farben und Bewegung reagieren"
+
+#: data/robuddy.metainfo.xml.in:68
+msgid "Animations have their own group, with all of Cozmo’s animations to choose from"
+msgstr "Animationen haben eine eigene Gruppe, in der alle Animationen von Cozmo zur Wahl stehen"
+
+#: data/robuddy.metainfo.xml.in:75
+msgid "New Code page: build programs from colorful blocks, made for kids and everyone else"
+msgstr "Neue Seite „Code“: Programme aus bunten Blöcken bauen, für Kinder und alle anderen"
+
+#: data/robuddy.metainfo.xml.in:76
+msgid "Blocks for exact driving and turning, faces, lights, animations, notes, loops and more"
+msgstr ""
+"Blöcke für genaues Fahren und Drehen, Gesichter, Lichter, Animationen, Töne, Schleifen und mehr"
+
+#: data/robuddy.metainfo.xml.in:77
+msgid "Programs can start when a cube is tapped"
+msgstr "Programme können starten, wenn ein Würfel angetippt wird"
+
+#: data/robuddy.metainfo.xml.in:78
+msgid "Five example programs"
+msgstr "Fünf Beispielprogramme"
+
+#: data/robuddy.metainfo.xml.in:84
+msgid "First release."
+msgstr "Erste Veröffentlichung."
+
+#: data/robuddy.metainfo.xml.in:86
+msgid "Drive with a touch stick, the mouse or the keyboard, with a live camera picture"
+msgstr "Mit dem Finger, der Maus oder der Tastatur fahren, mit Live-Kamerabild"
+
+#: data/robuddy.metainfo.xml.in:87
+msgid "Move the head and the lift, and save photos"
+msgstr "Kopf und Lift bewegen und Fotos speichern"
+
+#: data/robuddy.metainfo.xml.in:88
+msgid "24 faces, and any text on the display"
+msgstr "24 Gesichter und beliebiger Text auf dem Display"
+
+#: data/robuddy.metainfo.xml.in:89
+msgid "Play sound files and Cozmo’s original animations"
+msgstr "Klangdateien und Cozmos Original-Animationen abspielen"
+
+#: data/robuddy.metainfo.xml.in:90
+msgid "Colors and effects for the lights of the backpack and the cubes"
+msgstr "Farben und Effekte für die Lichter von Rucksack und Würfeln"
+
+#: data/robuddy.metainfo.xml.in:91
+msgid "A simulated robot to try the app without a Cozmo"
+msgstr "Ein simulierter Roboter, um die App ohne Cozmo auszuprobieren"
+
+#: src/animation_dialog.blp:5
+msgid "Choose an Animation"
+msgstr "Animation auswählen"
+
+#: src/animation_dialog.blp:18 src/play_page.blp:103
+msgid "Search animations"
+msgstr "Animationen suchen"
+
+#: src/animation_dialog.blp:45 src/play_page.blp:137
+msgid "No Results Found"
+msgstr "Nichts gefunden"
+
+#: src/animation_dialog.blp:46 src/play_page.blp:138
+msgid "Try a different search"
+msgstr "Versuche eine andere Suche"
+
+#: src/animation_dialog.py:37
+msgid "Try It"
+msgstr "Ausprobieren"
+
+#: src/blocks.py:25
+msgid "Off"
+msgstr "Aus"
+
+#: src/blocks.py:25
+msgid "White"
+msgstr "Weiß"
+
+#: src/blocks.py:25
+msgid "Red"
+msgstr "Rot"
+
+#: src/blocks.py:25
+msgid "Orange"
+msgstr "Orange"
+
+#: src/blocks.py:26
+msgid "Yellow"
+msgstr "Gelb"
+
+#: src/blocks.py:26
+msgid "Green"
+msgstr "Grün"
+
+#: src/blocks.py:26
+msgid "Cyan"
+msgstr "Türkis"
+
+#: src/blocks.py:26
+msgid "Blue"
+msgstr "Blau"
+
+#: src/blocks.py:27
+msgid "Purple"
+msgstr "Lila"
+
+#: src/blocks.py:27
+msgid "Pink"
+msgstr "Pink"
+
+#: src/blocks.py:34
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: src/blocks.py:35
+msgid "Happy"
+msgstr "Fröhlich"
+
+#: src/blocks.py:36
+msgid "Excited"
+msgstr "Aufgeregt"
+
+#: src/blocks.py:37
+msgid "Amazed"
+msgstr "Erstaunt"
+
+#: src/blocks.py:38
+msgid "Surprised"
+msgstr "Überrascht"
+
+#: src/blocks.py:39
+msgid "Pleading"
+msgstr "Bettelnd"
+
+#: src/blocks.py:40
+msgid "Confused"
+msgstr "Verwirrt"
+
+#: src/blocks.py:41
+msgid "Skeptical"
+msgstr "Skeptisch"
+
+#: src/blocks.py:42
+msgid "Suspicious"
+msgstr "Misstrauisch"
+
+#: src/blocks.py:43
+msgid "Embarrassed"
+msgstr "Verlegen"
+
+#: src/blocks.py:44
+msgid "Guilty"
+msgstr "Schuldbewusst"
+
+#: src/blocks.py:45
+msgid "Vulnerable"
+msgstr "Verletzlich"
+
+#: src/blocks.py:46
+msgid "Sad"
+msgstr "Traurig"
+
+#: src/blocks.py:47
+msgid "Disappointed"
+msgstr "Enttäuscht"
+
+#: src/blocks.py:48
+msgid "Rejected"
+msgstr "Gekränkt"
+
+#: src/blocks.py:49
+msgid "Desperate"
+msgstr "Verzweifelt"
+
+#: src/blocks.py:50
+msgid "Afraid"
+msgstr "Ängstlich"
+
+#: src/blocks.py:51
+msgid "Horrified"
+msgstr "Entsetzt"
+
+#: src/blocks.py:52
+msgid "Disgusted"
+msgstr "Angeekelt"
+
+#: src/blocks.py:53
+msgid "Annoyed"
+msgstr "Genervt"
+
+#: src/blocks.py:54
+msgid "Angry"
+msgstr "Wütend"
+
+#: src/blocks.py:55
+msgid "Furious"
+msgstr "Rasend"
+
+#: src/blocks.py:56
+msgid "Bored"
+msgstr "Gelangweilt"
+
+#: src/blocks.py:57
+msgid "Tired"
+msgstr "Müde"
+
+#: src/blocks.py:58
+msgid "Asleep"
+msgstr "Schlafend"
+
+#: src/blocks.py:65
+msgid "say hello"
+msgstr "Hallo sagen"
+
+#: src/blocks.py:66
+msgid "dance"
+msgstr "tanzen"
+
+#: src/blocks.py:67
+msgid "celebrate"
+msgstr "jubeln"
+
+#: src/blocks.py:68
+msgid "be disappointed"
+msgstr "enttäuscht sein"
+
+#: src/blocks.py:69
+msgid "hiccup"
+msgstr "Schluckauf haben"
+
+#: src/blocks.py:70
+msgid "be bored"
+msgstr "sich langweilen"
+
+#: src/blocks.py:71
+msgid "be dizzy"
+msgstr "schwindlig sein"
+
+#: src/blocks.py:72
+msgid "be scared"
+msgstr "sich erschrecken"
+
+#: src/blocks.py:73
+msgid "wake up"
+msgstr "aufwachen"
+
+#: src/blocks.py:74
+msgid "act like a duck"
+msgstr "Ente spielen"
+
+#: src/blocks.py:75
+msgid "act like a chicken"
+msgstr "Huhn spielen"
+
+#: src/blocks.py:76
+msgid "act like a rooster"
+msgstr "Hahn spielen"
+
+#: src/blocks.py:77
+msgid "act like a cow"
+msgstr "Kuh spielen"
+
+#: src/blocks.py:78
+msgid "act like a sheep"
+msgstr "Schaf spielen"
+
+#: src/blocks.py:79
+msgid "act like a frog"
+msgstr "Frosch spielen"
+
+#: src/blocks.py:80
+msgid "act like a lion"
+msgstr "Löwe spielen"
+
+#: src/blocks.py:81
+msgid "act like a tiger"
+msgstr "Tiger spielen"
+
+#: src/blocks.py:82
+msgid "act like an elephant"
+msgstr "Elefant spielen"
+
+#: src/blocks.py:83
+msgid "act like a snake"
+msgstr "Schlange spielen"
+
+#. Translators: Names of the notes of a scale.
+#: src/blocks.py:89
+msgid "C"
+msgstr "C"
+
+#: src/blocks.py:89
+msgid "D"
+msgstr "D"
+
+#: src/blocks.py:89
+msgid "E"
+msgstr "E"
+
+#: src/blocks.py:89
+msgid "F"
+msgstr "F"
+
+#: src/blocks.py:89
+msgid "G"
+msgstr "G"
+
+#: src/blocks.py:89
+msgid "A"
+msgstr "A"
+
+#: src/blocks.py:89
+msgid "B"
+msgstr "H"
+
+#: src/blocks.py:89
+msgid "high C"
+msgstr "hohes C"
+
+#: src/blocks.py:110
+msgid "a face"
+msgstr "ein Gesicht"
+
+#: src/blocks.py:110
+msgid "something red"
+msgstr "etwas Rotes"
+
+#: src/blocks.py:110
+msgid "something yellow"
+msgstr "etwas Gelbes"
+
+#: src/blocks.py:111
+msgid "something green"
+msgstr "etwas Grünes"
+
+#: src/blocks.py:111
+msgid "something blue"
+msgstr "etwas Blaues"
+
+#: src/blocks.py:112
+msgid "something that moves"
+msgstr "etwas, das sich bewegt"
+
+#: src/blocks.py:113
+msgid "any cube"
+msgstr "irgendein Würfel"
+
+#: src/blocks.py:113
+msgid "cube 1"
+msgstr "Würfel 1"
+
+#: src/blocks.py:113
+msgid "cube 2"
+msgstr "Würfel 2"
+
+#: src/blocks.py:113
+msgid "cube 3"
+msgstr "Würfel 3"
+
+#: src/blocks.py:114
+msgid "all cubes"
+msgstr "alle Würfel"
+
+#. Translators: %1, %2 and so on are the menus and holes of a block.
+#: src/blocks.py:117
+msgid "when program starts"
+msgstr "wenn das Programm startet"
+
+#: src/blocks.py:117
+msgid "Runs the blocks below when you press Run"
+msgstr "Führt die Blöcke darunter aus, wenn du auf „Los!“ drückst"
+
+#: src/blocks.py:118
+msgid "when %1 is tapped"
+msgstr "wenn %1 angetippt wird"
+
+#: src/blocks.py:119
+msgid "Runs the blocks below each time you tap the cube"
+msgstr "Führt die Blöcke darunter jedes Mal aus, wenn du den Würfel antippst"
+
+#: src/blocks.py:121
+msgid "when Cozmo sees %1"
+msgstr "wenn Cozmo %1 sieht"
+
+#: src/blocks.py:122
+msgid "Runs the blocks below each time this comes into the camera picture"
+msgstr "Führt die Blöcke darunter jedes Mal aus, wenn das ins Kamerabild kommt"
+
+#: src/blocks.py:124
+msgid "drive %1 %2 cm"
+msgstr "fahre %1 %2 cm"
+
+#: src/blocks.py:125
+msgid "forward"
+msgstr "vorwärts"
+
+#: src/blocks.py:125
+msgid "backward"
+msgstr "rückwärts"
+
+#: src/blocks.py:126
+msgid "turn %1 %2 degrees"
+msgstr "drehe dich %1 %2 Grad"
+
+#: src/blocks.py:127
+msgid "left"
+msgstr "nach links"
+
+#: src/blocks.py:127
+msgid "right"
+msgstr "nach rechts"
+
+#: src/blocks.py:128
+msgid "set speed to %1"
+msgstr "fahre ab jetzt %1"
+
+#: src/blocks.py:129
+msgid "slow"
+msgstr "langsam"
+
+#: src/blocks.py:129
+msgid "normal"
+msgstr "normal"
+
+#: src/blocks.py:129
+msgid "fast"
+msgstr "schnell"
+
+#: src/blocks.py:130
+msgid "move lift %1"
+msgstr "bewege den Lift %1"
+
+#: src/blocks.py:131 src/blocks.py:133
+msgid "up"
+msgstr "nach oben"
+
+#: src/blocks.py:131
+msgid "to the middle"
+msgstr "in die Mitte"
+
+#: src/blocks.py:131 src/blocks.py:133
+msgid "down"
+msgstr "nach unten"
+
+#: src/blocks.py:132
+msgid "look %1"
+msgstr "schaue %1"
+
+#: src/blocks.py:133
+msgid "ahead"
+msgstr "geradeaus"
+
+#: src/blocks.py:135
+msgid "show face %1"
+msgstr "zeige Gesicht %1"
+
+#: src/blocks.py:136
+msgid "write %1"
+msgstr "schreibe %1"
+
+#: src/blocks.py:137
+msgid "make backpack %1 %2"
+msgstr "Rucksack: %1 %2"
+
+#: src/blocks.py:138
+msgid "steady"
+msgstr "leuchtend"
+
+#: src/blocks.py:138
+msgid "blinking"
+msgstr "blinkend"
+
+#: src/blocks.py:138
+msgid "pulsing"
+msgstr "pulsierend"
+
+#: src/blocks.py:139
+msgid "make %1 %2"
+msgstr "Licht für %1: %2"
+
+#: src/blocks.py:141
+msgid "animation: %1"
+msgstr "Animation: %1"
+
+#: src/blocks.py:142
+msgid "other animation: %1"
+msgstr "andere Animation: %1"
+
+#: src/blocks.py:144
+msgid "Tap the name to choose from all of Cozmo’s animations"
+msgstr "Tippe auf den Namen, um aus allen Animationen von Cozmo zu wählen"
+
+#: src/blocks.py:145
+msgid "play note %1 %2"
+msgstr "spiele Ton %1 %2"
+
+#: src/blocks.py:146
+msgid "short"
+msgstr "kurz"
+
+#: src/blocks.py:146
+msgid "medium"
+msgstr "mittel"
+
+#: src/blocks.py:146
+msgid "long"
+msgstr "lang"
+
+#: src/blocks.py:148
+msgid "wait %1 seconds"
+msgstr "warte %1 Sekunden"
+
+#: src/blocks.py:149
+msgid "wait until %1"
+msgstr "warte, bis %1"
+
+#: src/blocks.py:150
+msgid "repeat forever"
+msgstr "wiederhole für immer"
+
+#: src/blocks.py:153
+msgid "turn towards %1"
+msgstr "schaue %1 an"
+
+#: src/blocks.py:154
+msgid "Turns until this is in the middle of the camera picture"
+msgstr "Dreht sich, bis das in der Mitte des Kamerabilds ist"
+
+#: src/blocks.py:155
+msgid "Cozmo sees %1"
+msgstr "Cozmo sieht %1"
+
+#: src/blocks.py:158
+msgid "Cozmo is %1"
+msgstr "Cozmo ist %1"
+
+#: src/blocks.py:159
+msgid "at an edge"
+msgstr "an einer Kante"
+
+#: src/blocks.py:159
+msgid "in the air"
+msgstr "in der Luft"
+
+#: src/blocks.py:160
+msgid "on the charger"
+msgstr "auf der Ladestation"
+
+#. Translators: Keep %1 and %2.
+#: src/blocks.py:168
+msgid "random number %1 to %2"
+msgstr "Zufallszahl von %1 bis %2"
+
+#: src/blocks.py:185
+msgid "Hello!"
+msgstr "Hallo!"
+
+#: src/blocks.py:187
+msgid "Start"
+msgstr "Start"
+
+#: src/blocks.py:189
+msgid "Move"
+msgstr "Bewegen"
+
+#: src/blocks.py:191
+msgid "Show"
+msgstr "Zeigen"
+
+#: src/blocks.py:193
+msgid "Animations"
+msgstr "Animationen"
+
+#: src/blocks.py:194
+msgid "Music"
+msgstr "Musik"
+
+#: src/blocks.py:196
+msgid "Camera"
+msgstr "Kamera"
+
+#: src/blocks.py:197
+msgid "Control"
+msgstr "Ablauf"
+
+#: src/blocks.py:200
+msgid "Values"
+msgstr "Werte"
+
+#: src/blocks.py:204
+msgid "Variables"
+msgstr "Variablen"
+
+#: src/code_page.blp:16
+msgid "Programs"
+msgstr "Programme"
+
+#: src/code_page.blp:34 src/shortcuts-dialog.blp:38
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: src/code_page.blp:41 src/shortcuts-dialog.blp:43
+msgid "Redo"
+msgstr "Wiederholen"
+
+#: src/code_page.blp:52 src/code_page.py:411
+msgid "Run"
+msgstr "Los!"
+
+#: src/code_page.blp:90 src/drive_page.blp:25
+msgid "Camera picture"
+msgstr "Kamerabild"
+
+#: src/code_page.blp:104
+msgid "No Block Editor"
+msgstr "Kein Block-Editor"
+
+#: src/code_page.blp:105
+msgid "The block editor needs WebKitGTK 6.0, which is not installed"
+msgstr "Der Block-Editor benötigt WebKitGTK 6.0, das nicht installiert ist"
+
+#. Translators: The code of your language, if Blockly has it. It must be a file in
+#. third_party/blockly/msg. Otherwise keep "en".
+#: src/code_page.py:126
+msgid "en"
+msgstr "de"
+
+#: src/code_page.py:193
+msgid "This program cannot be read"
+msgstr "Dieses Programm kann nicht gelesen werden"
+
+#: src/code_page.py:201 src/code_page.py:209
+msgid "_OK"
+msgstr "_OK"
+
+#: src/code_page.py:208 src/code_page.py:328 src/code_page.py:345
+msgid "_Cancel"
+msgstr "_Abbrechen"
+
+#: src/code_page.py:241
+msgid "_New Program…"
+msgstr "_Neues Programm …"
+
+#: src/code_page.py:242
+msgid "_Examples"
+msgstr "_Beispiele"
+
+#: src/code_page.py:244
+msgid "_Rename…"
+msgstr "_Umbenennen …"
+
+#: src/code_page.py:245
+msgid "_Delete…"
+msgstr "_Löschen …"
+
+#: src/code_page.py:266
+msgid "Could not save the program"
+msgstr "Das Programm konnte nicht gespeichert werden"
+
+#: src/code_page.py:304
+msgid "New Program"
+msgstr "Neues Programm"
+
+#: src/code_page.py:304
+msgid "_Create"
+msgstr "_Erstellen"
+
+#: src/code_page.py:304
+msgid "My Program"
+msgstr "Mein Programm"
+
+#: src/code_page.py:322
+msgid "Rename Program"
+msgstr "Programm umbenennen"
+
+#: src/code_page.py:322
+msgid "_Rename"
+msgstr "_Umbenennen"
+
+#. Translators: {} is the name of a program.
+#: src/code_page.py:326
+msgid "Delete Program?"
+msgstr "Programm löschen?"
+
+#: src/code_page.py:327
+#, python-brace-format
+msgid "“{}” will be lost"
+msgstr "„{}“ geht verloren"
+
+#: src/code_page.py:329
+msgid "_Delete"
+msgstr "_Löschen"
+
+#: src/code_page.py:343
+msgid "Name"
+msgstr "Name"
+
+#: src/code_page.py:379
+msgid "Get the animations from the main menu first"
+msgstr "Lade zuerst die Animationen über das Hauptmenü"
+
+#: src/code_page.py:411
+msgid "Stop"
+msgstr "Stopp"
+
+#: src/connect_page.blp:13 src/window.blp:64
+msgid "Main Menu"
+msgstr "Hauptmenü"
+
+#: src/connect_page.blp:21
+msgid "Connect to Cozmo"
+msgstr "Mit Cozmo verbinden"
+
+#: src/connect_page.blp:22
+msgid "Cozmo has its own Wi-Fi network"
+msgstr "Cozmo hat ein eigenes WLAN"
+
+#: src/connect_page.blp:39
+msgid "Wake up Cozmo"
+msgstr "Cozmo aufwecken"
+
+#: src/connect_page.blp:40
+msgid "Put the robot on its charger, or press its button"
+msgstr "Stelle den Roboter auf die Ladestation oder drücke seinen Knopf"
+
+#: src/connect_page.blp:55
+msgid "Show the password"
+msgstr "Passwort anzeigen"
+
+#: src/connect_page.blp:56
+msgid "Raise the lift by hand and lower it again. The password appears on the face."
+msgstr "Hebe den Lift mit der Hand an und senke ihn wieder. Das Passwort erscheint im Gesicht."
+
+#: src/connect_page.blp:71
+msgid "Join the network"
+msgstr "Mit dem WLAN verbinden"
+
+#: src/connect_page.blp:72
+msgid "In the Wi-Fi settings, choose the network that starts with “Cozmo_”"
+msgstr "Wähle in den WLAN-Einstellungen das Netzwerk, das mit „Cozmo_“ beginnt"
+
+#: src/connect_page.blp:99
+msgid "_Connect"
+msgstr "_Verbinden"
+
+#: src/connect_page.blp:110
+msgid "_Try Without a Robot"
+msgstr "_Ohne Roboter ausprobieren"
+
+#: src/connect_page.blp:136 src/resources_dialog.blp:49
+msgid "C_ancel"
+msgstr "_Abbrechen"
+
+#: src/connect_page.blp:160 src/window.blp:144
+msgid "_Animations and Sounds…"
+msgstr "_Animationen und Klänge …"
+
+#: src/connect_page.blp:167 src/window.blp:157
+msgid "_Language"
+msgstr "_Sprache"
+
+#: src/connect_page.blp:170 src/window.blp:160
+msgid "Same as the System"
+msgstr "Wie das System"
+
+#: src/connect_page.blp:189 src/window.blp:179
+msgid "_Keyboard Shortcuts"
+msgstr "_Tastenkürzel"
+
+#: src/connect_page.blp:194 src/window.blp:184
+msgid "_About Robuddy"
+msgstr "_Info zu Robuddy"
+
+#: src/drive_page.blp:38
+msgid "Night Light"
+msgstr "Nachtlicht"
+
+#: src/drive_page.blp:49
+msgid "Color Picture"
+msgstr "Farbbild"
+
+#: src/drive_page.blp:60 src/drive_page.py:142
+msgid "Save Photo"
+msgstr "Foto speichern"
+
+#: src/drive_page.blp:85
+msgid "Lift"
+msgstr "Lift"
+
+#: src/drive_page.blp:120
+msgid "Head"
+msgstr "Kopf"
+
+#: src/drive_page.blp:158
+msgid "Speed"
+msgstr "Geschwindigkeit"
+
+#: src/drive_page.blp:163
+msgid "Slow"
+msgstr "Langsam"
+
+#: src/drive_page.blp:168
+msgid "Normal"
+msgstr "Normal"
+
+#: src/drive_page.blp:173
+msgid "Fast"
+msgstr "Schnell"
+
+#. Translators: File name of a photo. The rest is the date and time.
+#: src/drive_page.py:141
+#, python-brace-format
+msgid "Cozmo {}.png"
+msgstr "Cozmo {}.png"
+
+#: src/drive_page.py:152
+msgid "Photo saved"
+msgstr "Foto gespeichert"
+
+#: src/drive_page.py:155
+msgid "Could not save the photo"
+msgstr "Das Foto konnte nicht gespeichert werden"
+
+#: src/examples.py:45
+msgid "Hello"
+msgstr "Hallo"
+
+#: src/examples.py:56
+msgid "Drive a Square"
+msgstr "Ein Quadrat fahren"
+
+#: src/examples.py:65
+msgid "Cube Lights"
+msgstr "Würfellichter"
+
+#: src/examples.py:73
+msgid "Explorer"
+msgstr "Entdecker"
+
+#: src/examples.py:86
+msgid "Say Hello"
+msgstr "Hallo sagen"
+
+#: src/examples.py:97
+msgid "Find Something Red"
+msgstr "Etwas Rotes finden"
+
+#: src/examples.py:112
+msgid "Do Not Lift Me"
+msgstr "Heb mich nicht hoch"
+
+#: src/faces_page.blp:27
+msgid "Write on the face"
+msgstr "Ins Gesicht schreiben"
+
+#: src/faces_page.blp:45 src/window.blp:96
+msgid "Faces"
+msgstr "Gesichter"
+
+#: src/joystick.py:27 src/window.blp:88
+msgid "Drive"
+msgstr "Fahren"
+
+#: src/joystick.py:27
+msgid "Use the arrow keys to drive. Cozmo stops when you release them."
+msgstr "Fahre mit den Pfeiltasten. Cozmo hält an, wenn du sie loslässt."
+
+#: src/lights_page.blp:7
+msgid "Backpack"
+msgstr "Rucksack"
+
+#: src/lights_page.blp:11
+msgid "Cubes"
+msgstr "Würfel"
+
+#: src/lights_page.blp:12
+msgid "Cubes show up here when they are close to Cozmo"
+msgstr "Würfel erscheinen hier, wenn sie in Cozmos Nähe sind"
+
+#: src/lights_page.py:47
+msgid "Color"
+msgstr "Farbe"
+
+#: src/lights_page.py:49
+msgid "Effect"
+msgstr "Effekt"
+
+#: src/lights_page.py:49
+msgid "Steady"
+msgstr "Dauerlicht"
+
+#: src/lights_page.py:49
+msgid "Blinking"
+msgstr "Blinkend"
+
+#: src/lights_page.py:49
+msgid "Pulsing"
+msgstr "Pulsierend"
+
+#. Translators: {} is the number of a cube.
+#: src/lights_page.py:98
+#, python-brace-format
+msgid "Cube {} was tapped"
+msgstr "Würfel {} wurde angetippt"
+
+#: src/lights_page.py:117
+msgid "Connected"
+msgstr "Verbunden"
+
+#: src/lights_page.py:120
+#, python-brace-format
+msgid "Cube {}"
+msgstr "Würfel {}"
+
+#: src/lights_page.py:121
+msgid "Connect"
+msgstr "Verbinden"
+
+#: src/main.py:24
+msgid "Connect to a simulated robot"
+msgstr "Mit einem simulierten Roboter verbinden"
+
+#: src/main.py:26
+msgid "Print debug messages"
+msgstr "Meldungen zur Fehlersuche ausgeben"
+
+#: src/main.py:76
+msgid "Built With"
+msgstr "Erstellt mit"
+
+#: src/main.py:78
+msgid "Made With AI"
+msgstr "Mit KI erstellt"
+
+#: src/play_page.blp:23 src/play_page.blp:38
+msgid "Volume"
+msgstr "Lautstärke"
+
+#: src/play_page.blp:44
+msgid "Play a _Sound File…"
+msgstr "_Klangdatei abspielen …"
+
+#: src/play_page.blp:59
+msgid "No Animations Yet"
+msgstr "Noch keine Animationen"
+
+#: src/play_page.blp:60
+msgid "Cozmo’s original animations and their sounds are a separate download"
+msgstr "Cozmos Original-Animationen und ihre Klänge müssen extra heruntergeladen werden"
+
+#: src/play_page.blp:63
+msgid "_Get Animations…"
+msgstr "Animationen _laden …"
+
+#: src/play_page.py:63
+msgid "Could not load the animations"
+msgstr "Die Animationen konnten nicht geladen werden"
+
+#: src/play_page.py:87
+msgid "Could not play this animation"
+msgstr "Diese Animation konnte nicht abgespielt werden"
+
+#: src/play_page.py:91
+msgid "Sound Files"
+msgstr "Klangdateien"
+
+#: src/play_page.py:96
+msgid "Play a Sound File"
+msgstr "Klangdatei abspielen"
+
+#: src/play_page.py:105
+msgid "Could not play this file"
+msgstr "Diese Datei konnte nicht abgespielt werden"
+
+#: src/program.py:82
+msgid "yes"
+msgstr "ja"
+
+#: src/program.py:82
+msgid "no"
+msgstr "nein"
+
+#: src/program.py:113
+msgid "Begin with a block from “Start”"
+msgstr "Beginne mit einem Block aus „Start“"
+
+#: src/program.py:117
+msgid "The camera blocks need OpenCV, which is not installed"
+msgstr "Die Kamera-Blöcke benötigen OpenCV, das nicht installiert ist"
+
+#: src/program.py:199
+msgid "This program needs a newer version of Robuddy"
+msgstr "Dieses Programm benötigt eine neuere Version von Robuddy"
+
+#: src/program.py:410
+msgid "Cannot divide by zero"
+msgstr "Durch null kann man nicht teilen"
+
+#: src/program.py:412
+msgid "This number is too big"
+msgstr "Diese Zahl ist zu groß"
+
+#: src/resources_dialog.blp:5 src/resources_dialog.blp:16
+msgid "Animations and Sounds"
+msgstr "Animationen und Klänge"
+
+#: src/resources_dialog.blp:25
+msgid "_Download"
+msgstr "_Herunterladen"
+
+#: src/resources_dialog.blp:65 src/window.py:120
+msgid "_Close"
+msgstr "_Schließen"
+
+#: src/resources_dialog.py:30
+msgid "Everything is installed"
+msgstr "Alles ist installiert"
+
+#: src/resources_dialog.py:34
+msgid ""
+"Cozmo’s animations come from the original app, which is archived on the internet. The download is "
+"470 MB. Cozmo’s own network has no internet, so download before you connect."
+msgstr ""
+"Cozmos Animationen stammen aus der Original-App, die im Internet archiviert ist. Der Download ist "
+"470 MB groß. Cozmos WLAN hat kein Internet, lade sie also vor dem Verbinden herunter."
+
+#: src/resources_dialog.py:52
+msgid "The download failed. Check that you are connected to the internet, not to Cozmo."
+msgstr ""
+"Der Download ist fehlgeschlagen. Prüfe, ob du mit dem Internet verbunden bist und nicht mit Cozmo."
+
+#: src/resources_dialog.py:58
+msgid "Unpacking…"
+msgstr "Wird entpackt …"
+
+#: src/robot_dialog.blp:5 src/window.blp:72
+msgid "Robot"
+msgstr "Roboter"
+
+#: src/robot_dialog.blp:15
+msgid "Battery"
+msgstr "Akku"
+
+#: src/robot_dialog.blp:23
+msgid "Situation"
+msgstr "Lage"
+
+#: src/robot_dialog.blp:31
+msgid "Position"
+msgstr "Position"
+
+#: src/robot_dialog.blp:39
+msgid "Firmware"
+msgstr "Firmware"
+
+#: src/robot_dialog.blp:48
+msgid "Serial Number"
+msgstr "Seriennummer"
+
+#: src/robot_dialog.blp:59
+msgid "Stop at Edges"
+msgstr "An Kanten anhalten"
+
+#: src/robot_dialog.blp:60
+msgid "Turn this off if Cozmo stops on dark floors"
+msgstr "Schalte das aus, wenn Cozmo auf dunklem Boden anhält"
+
+#: src/robot_dialog.blp:66 src/window.blp:149
+msgid "_Disconnect"
+msgstr "Verbindung _trennen"
+
+#. Translators: Battery voltage.
+#: src/robot_dialog.py:31
+#, python-brace-format
+msgid "{:.2f} V"
+msgstr "{:.2f} V"
+
+#: src/robot_dialog.py:33
+#, python-brace-format
+msgid "{}, charging"
+msgstr "{}, wird geladen"
+
+#: src/robot_dialog.py:35
+#, python-brace-format
+msgid "{}, low"
+msgstr "{}, fast leer"
+
+#: src/robot_dialog.py:38
+msgid "On the charger"
+msgstr "Auf der Ladestation"
+
+#: src/robot_dialog.py:40
+msgid "In the air"
+msgstr "In der Luft"
+
+#: src/robot_dialog.py:42
+msgid "At an edge"
+msgstr "An einer Kante"
+
+#: src/robot_dialog.py:44
+msgid "On the ground"
+msgstr "Auf dem Boden"
+
+#. Translators: Position in centimeters and heading in degrees.
+#: src/robot_dialog.py:47
+#, python-brace-format
+msgid "{x:.0f} cm, {y:.0f} cm, {heading:.0f}°"
+msgstr "{x:.0f} cm, {y:.0f} cm, {heading:.0f}°"
+
+#: src/shortcuts-dialog.blp:6
+msgid "Driving"
+msgstr "Fahren"
+
+#: src/shortcuts-dialog.blp:9
+msgid "Drive and turn"
+msgstr "Fahren und drehen"
+
+#: src/shortcuts-dialog.blp:14
+msgid "Raise and lower the lift"
+msgstr "Lift heben und senken"
+
+#: src/shortcuts-dialog.blp:19
+msgid "Raise and lower the head"
+msgstr "Kopf heben und senken"
+
+#: src/shortcuts-dialog.blp:24
+msgid "Stop everything"
+msgstr "Alles anhalten"
+
+#: src/shortcuts-dialog.blp:30 src/window.blp:120
+msgid "Code"
+msgstr "Code"
+
+#: src/shortcuts-dialog.blp:33
+msgid "Run or stop the program"
+msgstr "Programm starten oder anhalten"
+
+#: src/shortcuts-dialog.blp:49
+msgid "General"
+msgstr "Allgemein"
+
+#: src/shortcuts-dialog.blp:52
+msgid "Switch page"
+msgstr "Seite wechseln"
+
+#: src/shortcuts-dialog.blp:57
+msgid "Keyboard shortcuts"
+msgstr "Tastenkürzel"
+
+#: src/shortcuts-dialog.blp:62
+msgid "Close window"
+msgstr "Fenster schließen"
+
+#: src/shortcuts-dialog.blp:67
+msgid "Quit"
+msgstr "Beenden"
+
+#: src/window.blp:53
+msgid "Stop Everything"
+msgstr "Alles anhalten"
+
+#: src/window.blp:79 src/window.py:175
+msgid "_Drive Off"
+msgstr "_Losfahren"
+
+#: src/window.blp:104
+msgid "Play"
+msgstr "Spielen"
+
+#: src/window.blp:112
+msgid "Lights"
+msgstr "Lichter"
+
+#: src/window.blp:138
+msgid "Cozmo"
+msgstr "Cozmo"
+
+#: src/window.py:67
+msgid "Cozmo stopped at an edge. Back away from it."
+msgstr "Cozmo hat an einer Kante angehalten. Fahre rückwärts davon weg."
+
+#: src/window.py:68
+msgid "Lost the connection to Cozmo"
+msgstr "Die Verbindung zu Cozmo wurde unterbrochen"
+
+#: src/window.py:117
+msgid "Could Not Reach Cozmo"
+msgstr "Cozmo ist nicht erreichbar"
+
+#: src/window.py:118
+msgid ""
+"Check that this device is on Cozmo’s Wi-Fi network, that Cozmo is awake, and that no other device "
+"is connected to it."
+msgstr ""
+"Prüfe, ob dieses Gerät mit Cozmos WLAN verbunden ist, ob Cozmo wach ist und ob kein anderes Gerät "
+"mit ihm verbunden ist."
+
+#: src/window.py:145
+msgid "Controlling Cozmo"
+msgstr "Steuert Cozmo"
+
+#: src/window.py:173
+msgid "Cozmo’s battery is low"
+msgstr "Cozmos Akku ist fast leer"
+
+#: src/window.py:175
+msgid "Cozmo is on the charger"
+msgstr "Cozmo ist auf der Ladestation"

@@ -153,6 +153,8 @@ class Robot(GObject.Object):
         self.stop_at_edges = True
         self.max_speed = 120.0
         self.animating = False
+        self._camera_users: dict[str, bool] = {}
+        self._camera = (False, False)
         self._cli: pycozmo.Client | None = None
         self._simulator = None
         self._cancel = threading.Event()
@@ -247,6 +249,8 @@ class Robot(GObject.Object):
         cli = self._cli
         self._reset_motion()
         self.animating = False
+        self._camera_users = {}
+        self._camera = (False, False)
         self.telemetry = Telemetry()
         self.cubes = {}
         self._last_state = time.monotonic()
@@ -483,9 +487,21 @@ class Robot(GObject.Object):
 
     # Camera
 
-    def set_camera(self, enabled: bool, color: bool = False) -> None:
-        if self._cli:
-            self._cli.enable_camera(enabled, color)
+    def set_camera(self, enabled: bool, color: bool = False, user: str = "drive") -> None:
+        """Say whether one part of the app needs the camera. It runs while any part does."""
+        if enabled:
+            self._camera_users[user] = color
+        else:
+            self._camera_users.pop(user, None)
+        wanted = (bool(self._camera_users), any(self._camera_users.values()))
+        if self._cli and wanted != self._camera:
+            self._camera = wanted
+            self._cli.enable_camera(*wanted)
+
+    @property
+    def moving(self) -> bool:
+        """Whether the wheels, the head or the lift move."""
+        return bool(self._cli and self._cli.robot_status & pycozmo.RobotStatusFlag.IS_MOVING)
 
     def set_head_light(self, enabled: bool) -> None:
         if self._cli:

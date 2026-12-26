@@ -21,11 +21,35 @@ TABLE = 600.0           # Half the width of the table, in mm.
 CHARGER = 90.0          # The robot starts on the charger and leaves it after this distance.
 CHUNK = 1000
 FOCAL = 290.0
+BALL = (520.0, 15.0, 80.0)               # Position and size of a red ball.
+# Position, height above the camera, and size of the faces. One is only in sight when Cozmo looks up.
+FACES = ((620.0, 230.0, 130.0, 150.0), (620.0, -150.0, 480.0, 150.0))
 CUBES = {
     0x1001: (proto.ObjectType.Block_LIGHTCUBE1, 380, 90, (224, 27, 36)),
     0x1002: (proto.ObjectType.Block_LIGHTCUBE2, 460, -130, (46, 194, 126)),
     0x1003: (proto.ObjectType.Block_LIGHTCUBE3, -300, 280, (53, 132, 228)),
 }
+
+
+def draw_face(size: int) -> Image.Image:
+    """Draw a simple face, which the face detection recognizes."""
+    image = Image.new("RGBA", (size, round(size * 1.3)))
+    draw = ImageDraw.Draw(image)
+    scale = size / 100
+
+    def ellipse(box, color):
+        draw.ellipse([v * scale for v in box], fill=color)
+    hair, skin = (70, 45, 30), (232, 190, 160)
+    ellipse((0, 0, 100, 95), hair)
+    ellipse((8, 14, 92, 128), skin)
+    draw.pieslice([v * scale for v in (6, 2, 94, 80)], 180, 360, fill=hair)
+    for x in (32, 68):
+        ellipse((x - 11, 57, x + 11, 69), (250, 250, 250))
+        ellipse((x - 6, 57, x + 6, 69), (60, 40, 30))
+        draw.line([v * scale for v in (x - 13, 49, x + 13, 48)], fill=hair, width=max(1, int(4 * scale)))
+    draw.line([v * scale for v in (50, 62, 46, 86, 55, 87)], fill=(190, 140, 115), width=max(1, int(3 * scale)))
+    draw.chord([v * scale for v in (33, 88, 67, 110)], 10, 170, fill=(180, 70, 70))
+    return image
 
 
 class Simulator(threading.Thread):
@@ -198,6 +222,8 @@ class Simulator(threading.Thread):
             status |= flags.IS_ON_CHARGER | flags.IS_CHARGING
         if self.at_edge:
             status |= flags.CLIFF_DETECTED
+        if abs(self.head - self.target_head) > 0.01 or abs(self.lift - self.target_lift) > 1:
+            status |= flags.IS_MOVING
         if any(self.wheels):
             status |= flags.IS_MOVING | flags.ARE_WHEELS_MOVING
         lift = pycozmo.robot.LiftPosition(height=pycozmo.util.Distance(mm=self.lift))
@@ -216,8 +242,26 @@ class Simulator(threading.Thread):
         draw = ImageDraw.Draw(image)
         horizon = 120 + FOCAL * math.tan(self.head)
         edge = horizon + 14
-        draw.rectangle((0, horizon, 320, 240), fill=(94, 92, 100))
-        draw.rectangle((0, edge, 320, 240), fill=(205, 171, 143))
+        if horizon < 240:
+            draw.rectangle((0, horizon, 320, 240), fill=(94, 92, 100))
+        if edge < 240:
+            draw.rectangle((0, edge, 320, 240), fill=(205, 171, 143))
+
+        for face_x, face_y, height, width in FACES:
+            dx, dy = face_x - self.x, face_y - self.y
+            depth = dx * math.cos(self.heading) + dy * math.sin(self.heading)
+            side = dx * math.sin(self.heading) - dy * math.cos(self.heading)
+            size = int(FOCAL / depth * width) if depth > 150 else 0
+            if size > 8:
+                face = draw_face(size)
+                center = (160 + side * FOCAL / depth, horizon - height * FOCAL / depth)
+                image.paste(face, (int(center[0] - size / 2), int(center[1] - face.height / 2)), face)
+        dx, dy = BALL[0] - self.x, BALL[1] - self.y
+        depth = dx * math.cos(self.heading) + dy * math.sin(self.heading)
+        if depth > 60:
+            x = 160 + (dx * math.sin(self.heading) - dy * math.cos(self.heading)) * FOCAL / depth
+            size, bottom = BALL[2] * FOCAL / depth, horizon + 40 * FOCAL / depth
+            draw.ellipse((x - size / 2, bottom - size, x + size / 2, bottom), fill=(210, 30, 40))
 
         cubes = []
         for kind, cx, cy, color in CUBES.values():

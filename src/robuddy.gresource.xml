@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
   <gresource prefix="/app/robuddy">
+    <file preprocess="xml-stripblanks">animation_dialog.ui</file>
     <file preprocess="xml-stripblanks">code_page.ui</file>
     <file preprocess="xml-stripblanks">connect_page.ui</file>
     <file preprocess="xml-stripblanks">drive_page.ui</file>

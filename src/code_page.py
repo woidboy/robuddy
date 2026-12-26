@@ -10,8 +10,10 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from . import programs, resources
 from .blocks import get_block_definitions, get_messages, get_toolbox
+from .animation_dialog import RobuddyAnimationDialog
 from .examples import get_examples
-from .program import Runner, uses_animations
+from .graphics import marked_texture
+from .program import Runner, get_wanted_sights, uses_animations
 
 log = logging.getLogger(__name__)
 
@@ -30,6 +32,7 @@ class RobuddyCodePage(Adw.Bin):
     run_content: Adw.ButtonContent = Gtk.Template.Child()
     stack: Gtk.Stack = Gtk.Template.Child()
     editor_bin: Adw.Bin = Gtk.Template.Child()
+    camera_picture: Gtk.Picture = Gtk.Template.Child()
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -40,7 +43,7 @@ class RobuddyCodePage(Adw.Bin):
 
     def setup(self, robot, settings, toast) -> None:
         self.robot, self.settings, self.toast = robot, settings, toast
-        self.runner = Runner(robot, self._on_step, self._on_finished)
+        self.runner = Runner(robot, self._on_step, self._on_finished, self._on_picture)
 
         group = Gio.SimpleActionGroup()
         for name, callback, kind in (
@@ -117,6 +120,10 @@ class RobuddyCodePage(Adw.Bin):
     def _on_request(request) -> None:
         """Serve the editor's files from the resources of the app. There is no other source."""
         path = request.get_path()
+        if path == "/blockly/msg/current.js":
+            # Translators: The code of your language, if Blockly has it. It must be a file in
+            # third_party/blockly/msg. Otherwise keep "en".
+            path = "/blockly/msg/{}.js".format(_("en"))
         try:
             data = Gio.resources_lookup_data("/app/robuddy/editor" + path, Gio.ResourceLookupFlags.NONE)
         except GLib.Error as error:
@@ -193,6 +200,9 @@ class RobuddyCodePage(Adw.Bin):
         if message["kind"] == "prompt":
             self._ask_name(message["message"], "", _("_OK"), message["value"], answer, lambda: answer(None))
             return
+        if message["kind"] == "animation":
+            self._choose_animation(answer)
+            return
         dialog = Adw.AlertDialog(body=message["message"])
         if message["kind"] == "confirm":
             dialog.add_response("cancel", _("_Cancel"))
@@ -200,6 +210,20 @@ class RobuddyCodePage(Adw.Bin):
         dialog.set_default_response("ok")
         dialog.connect("response", lambda _d, response: answer(True if response == "ok" else None))
         dialog.present(self)
+
+    def _choose_animation(self, done) -> None:
+        def show(_error=None) -> None:
+            if self.robot.animations_loaded:
+                RobuddyAnimationDialog(self.robot, done).present(self)
+            else:
+                done(None)
+        if self.robot.animations_loaded:
+            show()
+        elif resources.available() and self.robot.connected:
+            self.robot.load_animations(show)
+        else:
+            done(None)
+            self.activate_action("win.resources", None)
 
     # Programs
 
@@ -352,25 +376,32 @@ class RobuddyCodePage(Adw.Bin):
             if resources.available():
                 self.robot.load_animations(lambda _error: self._run(state))
                 return
-            self.toast(_("Get the animations from the main menu to see the orange action blocks"))
+            self.toast(_("Get the animations from the main menu first"))
         self._run(state)
 
     def _run(self, state: dict) -> None:
         if not self._starting:
             return
         self._starting = False
+        self.camera_picture.set_paintable(None)
         self.runner.start(state)
+        self.camera_picture.set_visible(self.runner.running and bool(get_wanted_sights(state)))
         self._update_run_button()
 
     def stop(self) -> None:
         self._starting = False
         self.runner.stop()
+        self.camera_picture.set_visible(False)
         self._update_run_button()
 
     def _on_step(self, block_id: str | None) -> None:
         self._call("highlight", block_id)
 
+    def _on_picture(self, image, detections) -> None:
+        self.camera_picture.set_paintable(marked_texture(image, [d.box for d in detections.values()]))
+
     def _on_finished(self, error) -> None:
+        self.camera_picture.set_visible(False)
         if error:
             self.toast(str(error))
         self._update_run_button()
