@@ -18,9 +18,21 @@ libadwaita and [PyCozmo](https://github.com/zayfod/pycozmo), so it needs no Anki
 | --- | --- |
 | ![Driving on a desktop](data/screenshots/drive.png) | ![Driving on a phone](data/screenshots/phone.png) |
 
-The pictures show the built-in simulator. The app has not been tested on a real robot yet. Reports are welcome.
+The pictures show the built-in simulator. The app also works with a real Cozmo. Reports are welcome.
 
-## Run it
+## Install
+
+Download a Flatpak bundle from the [Releases page](https://github.com/woidboy/robuddy/releases):
+`robuddy-vX.Y.Z-aarch64.flatpak` for phones and ARM computers, or `robuddy-vX.Y.Z-x86_64.flatpak` for
+most PCs. Then install it:
+
+```sh
+flatpak install --user ./robuddy-v0.1.0-x86_64.flatpak
+```
+
+The GNOME runtime comes from [Flathub](https://flathub.org/setup), so set up Flathub first.
+
+## Build it
 
 ```sh
 git clone https://github.com/woidboy/robuddy
@@ -73,6 +85,17 @@ Run the tests with `python3 -m pytest` where PyCozmo and PyGObject are installed
 
 PyCozmo's release on PyPI is from 2020, so the Flatpak uses a pinned commit from its repository.
 Outside of Flatpak: `pip install git+https://github.com/zayfod/pycozmo`
+
+## Release
+
+Every push to `main` builds test bundles, which you can download from the run on the Actions tab. To
+publish a release, update the version in `meson.build`, `NEWS` and `data/robuddy.metainfo.xml.in`,
+commit, and push a tag such as `v0.1.0`. This publishes the source tarball and both bundles.
+
+## Credits
+
+- [PyCozmo](https://github.com/zayfod/pycozmo) by Kaloyan Tenchov talks to the robot.
+- The app and its icon were made with the help of AI ([Claude](https://claude.ai), by Anthropic).
 
 ## License
 

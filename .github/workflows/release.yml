@@ -1,0 +1,103 @@
+name: Release
+
+# Push a tag such as v0.1.0 to build the source tarball and the Flatpak
+# bundles, and publish them as a GitHub release.
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  dist:
+    runs-on: ubuntu-latest
+    # Ubuntu 26.10 has GNOME 51.
+    container: ubuntu:26.10
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            appstream blueprint-compiler ca-certificates desktop-file-utils gettext git jq \
+            gir1.2-adw-1 gir1.2-gtk-4.0 libadwaita-1-dev libglib2.0-dev-bin libgtk-4-bin meson \
+            python3-flatbuffers python3-gi python3-gi-cairo python3-numpy python3-pil python3-pip \
+            python3-pytest python3-setuptools python3-soundfile python3-wheel
+      - uses: actions/checkout@v7
+      - name: Install PyCozmo at the commit from the manifest
+        run: |
+          commit=$(jq -r '.modules[] | select(.name == "pycozmo") | .sources[0].commit' io.github.woidboy.Robuddy.json)
+          pip install --break-system-packages --no-deps --no-build-isolation \
+            "git+https://github.com/zayfod/pycozmo@$commit"
+      - name: Configure
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          meson setup _build
+      - name: Check that the tag matches the version in meson.build and NEWS
+        run: |
+          version=$(meson introspect _build --projectinfo | jq -r .version)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in meson.build"
+            exit 1
+          fi
+          if ! head -n 1 NEWS | grep -qF "Robuddy $version ("; then
+            echo "::error::The first section of NEWS is not about version $version"
+            exit 1
+          fi
+      - name: Test against the simulated robot
+        run: python3 -m pytest
+      - name: Build source tarball (runs the validation tests)
+        run: meson dist -C _build
+      - name: Release notes from NEWS
+        run: |
+          # the first section of NEWS, without its title
+          awk 'NR>2 && /^[A-Za-z].* \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$/ {exit} NR>2 {print}' NEWS > release-notes.md
+          cat release-notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: |
+            _build/meson-dist/*
+            release-notes.md
+
+  flatpak:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.variant.runner }}
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v7
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: robuddy-${{ github.ref_name }}-${{ matrix.variant.arch }}.flatpak
+          manifest-path: io.github.woidboy.Robuddy.json
+          arch: ${{ matrix.variant.arch }}
+          cache-key: flatpak-release-${{ matrix.variant.arch }}-${{ github.sha }}
+
+  release:
+    needs: [ dist, flatpak ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - run: ls -lR artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Robuddy ${{ github.ref_name }}
+          body_path: artifacts/release-notes.md
+          files: |
+            artifacts/*.tar.xz
+            artifacts/*.tar.xz.sha256sum
+            artifacts/*.flatpak

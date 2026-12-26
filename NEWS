@@ -1,0 +1,13 @@
+Robuddy 0.1.0 (2026-12-26)
+--------------------------
+
+First release.
+
+* Drive with a touch stick, the mouse or the keyboard, with a live camera
+  picture.
+* Move the head and the lift, and save photos.
+* 24 faces, and any text on the display.
+* Play sound files and Cozmo's original animations.
+* Colors and effects for the lights of the backpack and the cubes.
+* A simulated robot to try the app without a Cozmo.
+* Adapts to desktops and Linux phones.

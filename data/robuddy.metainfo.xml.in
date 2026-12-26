@@ -14,7 +14,7 @@
       <li>Play sounds and Cozmo’s original animations</li>
       <li>Color the lights of the backpack and the cubes</li>
     </ul>
-    <p>Robuddy is an independent project. It is not affiliated with the makers of Cozmo.</p>
+    <p>Robuddy is an independent project. It is not affiliated with the makers of Cozmo. The app and its icon were made with the help of AI.</p>
   </description>
   <developer id="io.github.woidboy">
     <name>woidboy</name>
@@ -56,7 +56,17 @@
   </supports>
   <releases>
     <release version="0.1.0" date="2026-12-26">
-      <description><p>First version.</p></description>
+      <description>
+        <p>First release.</p>
+        <ul>
+          <li>Drive with a touch stick, the mouse or the keyboard, with a live camera picture</li>
+          <li>Move the head and the lift, and save photos</li>
+          <li>24 faces, and any text on the display</li>
+          <li>Play sound files and Cozmo’s original animations</li>
+          <li>Colors and effects for the lights of the backpack and the cubes</li>
+          <li>A simulated robot to try the app without a Cozmo</li>
+        </ul>
+      </description>
     </release>
   </releases>
 </component>

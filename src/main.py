@@ -61,9 +61,11 @@ class RobuddyApplication(Adw.Application):
             website="https://github.com/woidboy/robuddy",
             issue_url="https://github.com/woidboy/robuddy/issues",
             license_type=3,     # Gtk.License.GPL_3_0
-            comments=_("Robuddy is an independent project. It is not affiliated with the makers of Cozmo."),
+            comments=_("Robuddy is an independent project. It is not affiliated with the makers of Cozmo. "
+                       "The app and its icon were made with the help of AI."),
         )
         about.add_acknowledgement_section(_("Built With"), ["PyCozmo https://github.com/zayfod/pycozmo"])
+        about.add_credit_section(_("Made With AI"), ["Claude, an AI by Anthropic https://claude.ai"])
         about.present(self.get_active_window())
 
 
