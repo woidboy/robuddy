@@ -60,6 +60,15 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.3.0" date="2026-12-26">
+      <description>
+        <ul>
+          <li>Now also in German</li>
+          <li>Camera blocks: react to faces, colors and movement</li>
+          <li>Animations have their own group, with all of Cozmo’s animations to choose from</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-26">
       <description>
         <ul>

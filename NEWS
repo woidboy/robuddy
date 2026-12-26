@@ -1,3 +1,16 @@
+Robuddy 0.3.0 (2026-12-26)
+--------------------------
+
+* Now also in German. The app follows the language of the system, or choose
+  one in the main menu.
+* Camera blocks: programs can react to faces, colors and movement, and turn
+  towards what Cozmo sees. Pictures never leave the device.
+* Animations have their own group of blocks, with all of Cozmo's animations
+  to choose from.
+* Two new example programs.
+* Fixed the empty list of animations on the Play page after a program with
+  animations had run.
+
 Robuddy 0.2.0 (2026-12-26)
 --------------------------
 

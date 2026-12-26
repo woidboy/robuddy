@@ -33,7 +33,7 @@ Download a Flatpak bundle from the [Releases page](https://github.com/woidboy/ro
 most PCs. Then install it:
 
 ```sh
-flatpak install --user ./robuddy-v0.2.0-x86_64.flatpak
+flatpak install --user ./robuddy-v0.3.0-x86_64.flatpak
 ```
 
 The GNOME runtime comes from [Flathub](https://flathub.org/setup), so set up Flathub first.
