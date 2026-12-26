@@ -1,0 +1,79 @@
+<img src="data/icons/hicolor/scalable/apps/robuddy.svg" width="128" align="left" alt="">
+
+# Robuddy
+
+[![CI](https://github.com/woidboy/robuddy/actions/workflows/ci.yml/badge.svg)](https://github.com/woidboy/robuddy/actions/workflows/ci.yml)
+
+<br clear="left">
+
+A GNOME app that controls an Anki/DDL Cozmo robot from a desktop or a Linux phone. It uses GTK 4,
+libadwaita and [PyCozmo](https://github.com/zayfod/pycozmo), so it needs no Anki app and no account.
+
+- **Drive**: touch stick, mouse or keyboard, with the camera picture, lift and head
+- **Faces**: 24 expressions, and any text on the display
+- **Play**: sound files, and Cozmo's original animations with their sounds
+- **Lights**: backpack and cubes
+
+| Desktop | Phone |
+| --- | --- |
+| ![Driving on a desktop](data/screenshots/drive.png) | ![Driving on a phone](data/screenshots/phone.png) |
+
+The pictures show the built-in simulator. The app has not been tested on a real robot yet. Reports are welcome.
+
+## Run it
+
+```sh
+git clone https://github.com/woidboy/robuddy
+cd robuddy
+```
+
+With [GNOME Builder](https://apps.gnome.org/Builder/), open this folder and press Run. Or in a terminal:
+
+```sh
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user flathub org.flatpak.Builder
+flatpak run org.flatpak.Builder --user --install --install-deps-from=flathub --force-clean _build io.github.woidboy.Robuddy.json
+flatpak run io.github.woidboy.Robuddy
+```
+
+`flatpak run io.github.woidboy.Robuddy --simulate` starts with a simulated robot. "Try Without a Robot" does the same.
+
+## Connect to the robot
+
+1. Put Cozmo on the charger, or press its button.
+2. Raise the lift by hand and lower it again. The Wi-Fi password appears on the face.
+3. Join the Wi-Fi network that starts with `Cozmo_`, then press Connect.
+
+Cozmo's network has no internet. For the original animations, use "Animations and Sounds…" in the menu
+**before** you join it. That download is 470 MB and comes from the archive that PyCozmo uses.
+
+If the connection fails although the Wi-Fi works, check for a VPN or a firewall that blocks UDP to 172.31.1.1:5551.
+
+## Keyboard
+
+| Keys | Action |
+| --- | --- |
+| W A S D, or the arrow keys while the stick has the focus | Drive |
+| R / F | Lift up / down |
+| T / G | Head up / down |
+| Esc | Stop motors, animation and sound |
+| Alt+1 to Alt+4 | Switch page |
+
+## Code
+
+| File | Purpose |
+| --- | --- |
+| `src/robot.py` | The only file that talks to the robot. Moves PyCozmo's threads and events to the GTK main loop. |
+| `src/simulator.py` | A simulated Cozmo that speaks the real protocol over UDP |
+| `src/window.*`, `src/*_page.*` | One Blueprint file and one Python file for each view |
+| `src/joystick.py` | The stick widget |
+| `src/resources.py` | Download of the original animations |
+
+Run the tests with `python3 -m pytest` where PyCozmo and PyGObject are installed. They use the simulator.
+
+PyCozmo's release on PyPI is from 2020, so the Flatpak uses a pinned commit from its repository.
+Outside of Flatpak: `pip install git+https://github.com/zayfod/pycozmo`
+
+## License
+
+GPL-3.0-or-later. PyCozmo is under the MIT license. This project is not affiliated with the makers of Cozmo.

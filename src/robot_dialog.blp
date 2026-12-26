@@ -1,0 +1,77 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $RobuddyRobotDialog: Adw.Dialog {
+  title: _("Robot");
+  content-width: 420;
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {}
+
+    content: Adw.PreferencesPage {
+      Adw.PreferencesGroup {
+        Adw.ActionRow battery_row {
+          title: _("Battery");
+
+          styles [
+            "property",
+          ]
+        }
+
+        Adw.ActionRow situation_row {
+          title: _("Situation");
+
+          styles [
+            "property",
+          ]
+        }
+
+        Adw.ActionRow position_row {
+          title: _("Position");
+
+          styles [
+            "property",
+          ]
+        }
+
+        Adw.ActionRow firmware_row {
+          title: _("Firmware");
+          subtitle-selectable: true;
+
+          styles [
+            "property",
+          ]
+        }
+
+        Adw.ActionRow serial_row {
+          title: _("Serial Number");
+          subtitle-selectable: true;
+
+          styles [
+            "property",
+          ]
+        }
+      }
+
+      Adw.PreferencesGroup {
+        Adw.SwitchRow edges_row {
+          title: _("Stop at Edges");
+          subtitle: _("Turn this off if Cozmo stops on dark floors");
+        }
+      }
+
+      Adw.PreferencesGroup {
+        Adw.ButtonRow {
+          title: _("_Disconnect");
+          use-underline: true;
+          activated => $on_disconnect_activated();
+
+          styles [
+            "destructive-action",
+          ]
+        }
+      }
+    };
+  };
+}

@@ -1,0 +1,150 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $RobuddyPlayPage: Adw.Bin {
+  child: Box {
+    orientation: vertical;
+
+    Adw.Clamp {
+      maximum-size: 600;
+
+      child: ListBox {
+        selection-mode: none;
+        margin-start: 12;
+        margin-end: 12;
+        margin-top: 12;
+        margin-bottom: 12;
+
+        styles [
+          "boxed-list",
+        ]
+
+        Adw.ActionRow {
+          title: _("Volume");
+
+          [suffix]
+          Scale volume_scale {
+            width-request: 170;
+            valign: center;
+            draw-value: false;
+
+            adjustment: Adjustment volume {
+              upper: 100;
+              step-increment: 5;
+              page-increment: 10;
+            };
+
+            accessibility {
+              label: _("Volume");
+            }
+          }
+        }
+
+        Adw.ButtonRow {
+          title: _("Play a _Sound File…");
+          use-underline: true;
+          start-icon-name: "media-playback-start-symbolic";
+          activated => $on_sound_activated();
+        }
+      };
+    }
+
+    Stack stack {
+      vexpand: true;
+
+      StackPage {
+        name: "missing";
+
+        child: Adw.StatusPage {
+          title: _("No Animations Yet");
+          description: _("Cozmo’s original animations and their sounds are a separate download");
+
+          child: Button {
+            label: _("_Get Animations…");
+            use-underline: true;
+            halign: center;
+            action-name: "win.resources";
+
+            styles [
+              "pill",
+            ]
+          };
+
+          styles [
+            "compact",
+          ]
+        };
+      }
+
+      StackPage {
+        name: "loading";
+
+        child: Adw.Spinner {
+          halign: center;
+          valign: center;
+          width-request: 32;
+          height-request: 32;
+        };
+      }
+
+      StackPage {
+        name: "list";
+
+        child: Box {
+          orientation: vertical;
+          spacing: 6;
+
+          Adw.Clamp {
+            maximum-size: 600;
+
+            child: SearchEntry search_entry {
+              margin-start: 12;
+              margin-end: 12;
+              placeholder-text: _("Search animations");
+              search-changed => $on_search_changed();
+            };
+          }
+
+          Stack results_stack {
+            vexpand: true;
+
+            StackPage {
+              name: "results";
+
+              child: ScrolledWindow {
+                hscrollbar-policy: never;
+
+                child: Adw.ClampScrollable {
+                  maximum-size: 600;
+
+                  child: ListView list_view {
+                    single-click-activate: true;
+                    activate => $on_animation_activated();
+
+                    styles [
+                      "navigation-sidebar",
+                    ]
+                  };
+                };
+              };
+            }
+
+            StackPage {
+              name: "empty";
+
+              child: Adw.StatusPage {
+                icon-name: "edit-find-symbolic";
+                title: _("No Results Found");
+                description: _("Try a different search");
+
+                styles [
+                  "compact",
+                ]
+              };
+            }
+          }
+        };
+      }
+    }
+  };
+}

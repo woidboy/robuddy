@@ -1,0 +1,36 @@
+#!@PYTHON@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import gettext
+import locale
+import os
+import signal
+import sys
+
+import gi
+
+gi.require_version("Gdk", "4.0")
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+
+from gi.repository import Gio
+
+PKGDATADIR = "@PKGDATADIR@"
+LOCALEDIR = "@LOCALEDIR@"
+
+sys.path.insert(1, PKGDATADIR)
+signal.signal(signal.SIGINT, signal.SIG_DFL)
+
+try:
+    locale.setlocale(locale.LC_ALL, "")
+    locale.bindtextdomain("robuddy", LOCALEDIR)
+    locale.textdomain("robuddy")
+except (AttributeError, locale.Error):
+    pass
+gettext.bindtextdomain("robuddy", LOCALEDIR)
+gettext.textdomain("robuddy")
+
+Gio.Resource.load(os.path.join(PKGDATADIR, "robuddy.gresource"))._register()
+
+from robuddy.main import main
+
+sys.exit(main("@APP_ID@", "@VERSION@"))

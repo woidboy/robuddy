@@ -1,0 +1,176 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $RobuddyConnectPage: Adw.Bin {
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      show-title: false;
+
+      [end]
+      MenuButton menu_button {
+        icon-name: "open-menu-symbolic";
+        tooltip-text: _("Main Menu");
+        primary: true;
+        menu-model: connect_menu;
+      }
+    }
+
+    content: Adw.StatusPage {
+      icon-name: "robot-symbolic";
+      title: _("Connect to Cozmo");
+      description: _("Cozmo has its own Wi-Fi network");
+
+      child: Adw.Clamp {
+        maximum-size: 420;
+
+        child: Box {
+          orientation: vertical;
+          spacing: 24;
+
+          ListBox {
+            selection-mode: none;
+
+            styles [
+              "boxed-list",
+            ]
+
+            Adw.ActionRow {
+              title: _("Wake up Cozmo");
+              subtitle: _("Put the robot on its charger, or press its button");
+
+              [prefix]
+              Label {
+                label: "1";
+                valign: center;
+
+                styles [
+                  "step",
+                  "numeric",
+                ]
+              }
+            }
+
+            Adw.ActionRow {
+              title: _("Show the password");
+              subtitle: _("Raise the lift by hand and lower it again. The password appears on the face.");
+
+              [prefix]
+              Label {
+                label: "2";
+                valign: center;
+
+                styles [
+                  "step",
+                  "numeric",
+                ]
+              }
+            }
+
+            Adw.ActionRow {
+              title: _("Join the network");
+              subtitle: _("In the Wi-Fi settings, choose the network that starts with “Cozmo_”");
+
+              [prefix]
+              Label {
+                label: "3";
+                valign: center;
+
+                styles [
+                  "step",
+                  "numeric",
+                ]
+              }
+            }
+          }
+
+          Stack button_stack {
+            vhomogeneous: false;
+
+            StackPage {
+              name: "idle";
+
+              child: Box {
+                orientation: vertical;
+                spacing: 12;
+                halign: center;
+
+                Button connect_button {
+                  label: _("_Connect");
+                  use-underline: true;
+                  clicked => $on_connect_clicked();
+
+                  styles [
+                    "pill",
+                    "suggested-action",
+                  ]
+                }
+
+                Button {
+                  label: _("_Try Without a Robot");
+                  use-underline: true;
+                  clicked => $on_simulate_clicked();
+
+                  styles [
+                    "pill",
+                    "flat",
+                  ]
+                }
+              };
+            }
+
+            StackPage {
+              name: "connecting";
+
+              child: Box {
+                orientation: vertical;
+                spacing: 12;
+                halign: center;
+
+                Adw.Spinner {
+                  width-request: 32;
+                  height-request: 32;
+                }
+
+                Button {
+                  label: _("C_ancel");
+                  use-underline: true;
+                  clicked => $on_cancel_clicked();
+
+                  styles [
+                    "pill",
+                  ]
+                }
+              };
+            }
+          }
+        };
+      };
+
+      styles [
+        "compact",
+      ]
+    };
+  };
+}
+
+menu connect_menu {
+  section {
+    item {
+      label: _("_Animations and Sounds…");
+      action: "win.resources";
+    }
+  }
+
+  section {
+    item {
+      label: _("_Keyboard Shortcuts");
+      action: "app.shortcuts";
+    }
+
+    item {
+      label: _("_About Robuddy");
+      action: "app.about";
+    }
+  }
+}

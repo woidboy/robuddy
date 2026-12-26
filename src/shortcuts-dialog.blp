@@ -1,0 +1,52 @@
+using Gtk 4.0;
+using Adw 1;
+
+Adw.ShortcutsDialog shortcuts_dialog {
+  Adw.ShortcutsSection {
+    title: _("Driving");
+
+    Adw.ShortcutsItem {
+      title: _("Drive and turn");
+      accelerator: "w a s d";
+    }
+
+    Adw.ShortcutsItem {
+      title: _("Raise and lower the lift");
+      accelerator: "r f";
+    }
+
+    Adw.ShortcutsItem {
+      title: _("Raise and lower the head");
+      accelerator: "t g";
+    }
+
+    Adw.ShortcutsItem {
+      title: _("Stop everything");
+      accelerator: "Escape";
+    }
+  }
+
+  Adw.ShortcutsSection {
+    title: _("General");
+
+    Adw.ShortcutsItem {
+      title: _("Switch page");
+      accelerator: "<Alt>1...4";
+    }
+
+    Adw.ShortcutsItem {
+      title: _("Keyboard shortcuts");
+      action-name: "app.shortcuts";
+    }
+
+    Adw.ShortcutsItem {
+      title: _("Close window");
+      action-name: "window.close";
+    }
+
+    Adw.ShortcutsItem {
+      title: _("Quit");
+      action-name: "app.quit";
+    }
+  }
+}

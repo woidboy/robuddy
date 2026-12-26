@@ -1,0 +1,51 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $RobuddyFacesPage: Adw.Bin {
+  child: ScrolledWindow {
+    hscrollbar-policy: never;
+
+    child: Adw.Clamp {
+      maximum-size: 860;
+
+      child: Box {
+        orientation: vertical;
+        spacing: 18;
+        margin-start: 12;
+        margin-end: 12;
+        margin-top: 12;
+        margin-bottom: 24;
+
+        ListBox {
+          selection-mode: none;
+
+          styles [
+            "boxed-list",
+          ]
+
+          Adw.EntryRow text_row {
+            title: _("Write on the face");
+            max-length: 60;
+            show-apply-button: true;
+            apply => $on_text_applied();
+          }
+        }
+
+        FlowBox flow_box {
+          homogeneous: true;
+          column-spacing: 6;
+          row-spacing: 6;
+          min-children-per-line: 2;
+          max-children-per-line: 6;
+          selection-mode: single;
+          activate-on-single-click: true;
+          child-activated => $on_face_activated();
+
+          accessibility {
+            label: _("Faces");
+          }
+        }
+      };
+    };
+  };
+}

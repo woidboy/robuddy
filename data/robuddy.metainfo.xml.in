@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>@APP_ID@</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Robuddy</name>
+  <summary>Control your Cozmo robot</summary>
+  <description>
+    <p>Robuddy connects to a Cozmo robot over Wi-Fi, on your desktop or your phone. There is no account and no cloud.</p>
+    <ul>
+      <li>Drive with a touch stick, the mouse or the keyboard, and see through Cozmo’s camera</li>
+      <li>Move the head and the lift</li>
+      <li>Show faces and text on the display</li>
+      <li>Play sounds and Cozmo’s original animations</li>
+      <li>Color the lights of the backpack and the cubes</li>
+    </ul>
+    <p>Robuddy is an independent project. It is not affiliated with the makers of Cozmo.</p>
+  </description>
+  <developer id="io.github.woidboy">
+    <name>woidboy</name>
+  </developer>
+  <url type="homepage">https://github.com/woidboy/robuddy</url>
+  <url type="bugtracker">https://github.com/woidboy/robuddy/issues</url>
+  <url type="vcs-browser">https://github.com/woidboy/robuddy</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Drive and see through the camera</caption>
+      <image>https://raw.githubusercontent.com/woidboy/robuddy/main/data/screenshots/drive.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Show expressions and text on the face</caption>
+      <image>https://raw.githubusercontent.com/woidboy/robuddy/main/data/screenshots/faces.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Color the backpack and the cubes</caption>
+      <image>https://raw.githubusercontent.com/woidboy/robuddy/main/data/screenshots/lights.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>All controls fit on a phone</caption>
+      <image>https://raw.githubusercontent.com/woidboy/robuddy/main/data/screenshots/phone.png</image>
+    </screenshot>
+  </screenshots>
+  <launchable type="desktop-id">@APP_ID@.desktop</launchable>
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <releases>
+    <release version="0.1.0" date="2026-12-26">
+      <description><p>First version.</p></description>
+    </release>
+  </releases>
+</component>

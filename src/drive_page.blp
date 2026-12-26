@@ -1,0 +1,182 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $RobuddyDrivePage: Adw.Bin {
+  child: Box layout {
+    spacing: 12;
+    margin-start: 12;
+    margin-end: 12;
+    margin-top: 6;
+    margin-bottom: 12;
+
+    Overlay {
+      hexpand: true;
+      vexpand: true;
+      overflow: hidden;
+
+      styles [
+        "viewfinder",
+      ]
+
+      child: Picture picture {
+        content-fit: contain;
+        can-shrink: true;
+        height-request: 100;
+        alternative-text: _("Camera picture");
+      };
+
+      [overlay]
+      Box {
+        halign: end;
+        valign: end;
+        margin-end: 6;
+        margin-bottom: 6;
+        spacing: 6;
+
+        ToggleButton light_button {
+          icon-name: "night-light-symbolic";
+          tooltip-text: _("Night Light");
+          toggled => $on_light_toggled();
+
+          styles [
+            "circular",
+            "osd",
+          ]
+        }
+
+        ToggleButton color_button {
+          icon-name: "colors-symbolic";
+          tooltip-text: _("Color Picture");
+          toggled => $on_color_toggled();
+
+          styles [
+            "circular",
+            "osd",
+          ]
+        }
+
+        Button photo_button {
+          icon-name: "camera-photo-symbolic";
+          tooltip-text: _("Save Photo");
+          sensitive: false;
+          clicked => $on_photo_clicked();
+
+          styles [
+            "circular",
+            "osd",
+          ]
+        }
+      }
+    }
+
+    Box controls {
+      orientation: vertical;
+      spacing: 12;
+      valign: center;
+
+      Box {
+        halign: center;
+        spacing: 12;
+
+        Box {
+          orientation: vertical;
+
+          Label lift_label {
+            label: _("Lift");
+
+            styles [
+              "caption",
+              "dimmed",
+            ]
+          }
+
+          Scale lift_scale {
+            orientation: vertical;
+            vexpand: true;
+            inverted: true;
+            draw-value: false;
+            width-request: 44;
+
+            adjustment: Adjustment {
+              upper: 100;
+              step-increment: 5;
+              page-increment: 20;
+            };
+
+            change-value => $on_lift_changed();
+
+            accessibility {
+              labelled-by: lift_label;
+            }
+          }
+        }
+
+        $RobuddyJoystick joystick {}
+
+        Box {
+          orientation: vertical;
+
+          Label head_label {
+            label: _("Head");
+
+            styles [
+              "caption",
+              "dimmed",
+            ]
+          }
+
+          Scale head_scale {
+            orientation: vertical;
+            vexpand: true;
+            inverted: true;
+            has-origin: false;
+            draw-value: false;
+            width-request: 44;
+
+            adjustment: Adjustment {
+              lower: -25;
+              upper: 44.5;
+              step-increment: 5;
+              page-increment: 15;
+            };
+
+            change-value => $on_head_changed();
+
+            accessibility {
+              labelled-by: head_label;
+            }
+          }
+        }
+      }
+
+      Adw.ToggleGroup speed_group {
+        halign: center;
+        homogeneous: true;
+        notify::active-name => $on_speed_changed();
+
+        accessibility {
+          label: _("Speed");
+        }
+
+        Adw.Toggle {
+          name: "slow";
+          label: _("Slow");
+        }
+
+        Adw.Toggle {
+          name: "normal";
+          label: _("Normal");
+        }
+
+        Adw.Toggle {
+          name: "fast";
+          label: _("Fast");
+        }
+
+        styles [
+          "round",
+        ]
+      }
+    }
+  };
+}

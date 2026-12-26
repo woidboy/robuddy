@@ -1,0 +1,15 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $RobuddyLightsPage: Adw.Bin {
+  child: Adw.PreferencesPage {
+    Adw.PreferencesGroup backpack_group {
+      title: _("Backpack");
+    }
+
+    Adw.PreferencesGroup cubes_group {
+      title: _("Cubes");
+      description: _("Cubes show up here when they are close to Cozmo");
+    }
+  };
+}

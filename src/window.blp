@@ -1,0 +1,149 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $RobuddyWindow: Adw.ApplicationWindow {
+  title: _("Robuddy");
+  icon-name: "input-gaming-symbolic";
+  width-request: 360;
+  height-request: 294;
+
+  Adw.Breakpoint {
+    condition ("max-width: 600sp")
+
+    setters {
+      switcher_bar.reveal: true;
+      header_bar.title-widget: narrow_title;
+      drive_page.narrow: true;
+    }
+  }
+
+  Adw.ToastOverlay toast_overlay {
+    Stack main_stack {
+      transition-type: crossfade;
+
+      StackPage {
+        name: "connect";
+
+        child: $RobuddyConnectPage connect_page {};
+      }
+
+      StackPage {
+        name: "control";
+
+        child: Adw.ToolbarView {
+          [top]
+          Adw.HeaderBar header_bar {
+            title-widget: Adw.ViewSwitcher {
+              stack: view_stack;
+              policy: wide;
+            };
+
+            [start]
+            Button {
+              icon-name: "media-playback-stop-symbolic";
+              tooltip-text: _("Stop Everything");
+              action-name: "win.stop";
+
+              styles [
+                "stop",
+              ]
+            }
+
+            [end]
+            MenuButton {
+              icon-name: "open-menu-symbolic";
+              tooltip-text: _("Main Menu");
+              menu-model: primary_menu;
+              primary: true;
+            }
+
+            [end]
+            Button battery_button {
+              icon-name: "battery-missing-symbolic";
+              tooltip-text: _("Robot");
+              action-name: "win.robot";
+            }
+          }
+
+          [top]
+          Adw.Banner banner {
+            button-label: _("_Drive Off");
+            use-markup: false;
+          }
+
+          content: Adw.ViewStack view_stack {
+            enable-transitions: true;
+
+            Adw.ViewStackPage {
+              name: "drive";
+              title: _("Drive");
+              icon-name: "robot-symbolic";
+
+              child: $RobuddyDrivePage drive_page {};
+            }
+
+            Adw.ViewStackPage {
+              name: "faces";
+              title: _("Faces");
+              icon-name: "face-smile-symbolic";
+
+              child: $RobuddyFacesPage faces_page {};
+            }
+
+            Adw.ViewStackPage {
+              name: "play";
+              title: _("Play");
+              icon-name: "audio-x-generic-symbolic";
+
+              child: $RobuddyPlayPage play_page {};
+            }
+
+            Adw.ViewStackPage {
+              name: "lights";
+              title: _("Lights");
+              icon-name: "light-symbolic";
+
+              child: $RobuddyLightsPage lights_page {};
+            }
+          };
+
+          [bottom]
+          Adw.ViewSwitcherBar switcher_bar {
+            stack: view_stack;
+          }
+        };
+      }
+    }
+  }
+}
+
+Adw.WindowTitle narrow_title {
+  title: _("Cozmo");
+}
+
+menu primary_menu {
+  section {
+    item {
+      label: _("_Animations and Sounds…");
+      action: "win.resources";
+    }
+
+    item {
+      label: _("_Disconnect");
+      action: "win.disconnect";
+      hidden-when: "action-disabled";
+    }
+  }
+
+  section {
+    item {
+      label: _("_Keyboard Shortcuts");
+      action: "app.shortcuts";
+    }
+
+    item {
+      label: _("_About Robuddy");
+      action: "app.about";
+    }
+  }
+}

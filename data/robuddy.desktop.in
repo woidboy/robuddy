@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Robuddy
+Comment=Control your Cozmo robot
+Exec=robuddy
+Icon=@APP_ID@
+Terminal=false
+Type=Application
+Categories=GTK;GNOME;Education;Robotics;
+Keywords=cozmo;robot;anki;remote;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

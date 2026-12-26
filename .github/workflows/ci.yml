@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    # Ubuntu 26.10 has GNOME 51.
+    container: ubuntu:26.10
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            appstream blueprint-compiler ca-certificates desktop-file-utils gettext git \
+            gir1.2-adw-1 gir1.2-gtk-4.0 libadwaita-1-dev libglib2.0-dev-bin libgtk-4-bin meson \
+            python3-flatbuffers python3-gi python3-gi-cairo python3-numpy python3-pil python3-pip \
+            python3-pytest python3-setuptools python3-soundfile python3-wheel
+      - uses: actions/checkout@v7
+      - name: Install PyCozmo at the commit from the manifest
+        run: |
+          commit=$(python3 -c "import json; m = json.load(open('io.github.woidboy.Robuddy.json')); print(next(x for x in m['modules'] if x['name'] == 'pycozmo')['sources'][0]['commit'])")
+          pip install --break-system-packages --no-deps --no-build-isolation \
+            "git+https://github.com/zayfod/pycozmo@$commit"
+      - name: Build and validate
+        run: |
+          meson setup _build
+          meson compile -C _build
+          meson test -C _build --print-errorlogs
+      - name: Test against the simulated robot
+        run: python3 -m pytest
+
+  flatpak:
+    name: Flatpak (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          # Linux phones need this one.
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v7
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: robuddy-${{ matrix.arch }}.flatpak
+          manifest-path: io.github.woidboy.Robuddy.json
+          arch: ${{ matrix.arch }}
+          cache-key: flatpak-builder-${{ matrix.arch }}-${{ github.sha }}
