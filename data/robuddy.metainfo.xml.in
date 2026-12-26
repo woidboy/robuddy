@@ -13,6 +13,7 @@
       <li>Show faces and text on the display</li>
       <li>Play sounds and Cozmo’s original animations</li>
       <li>Color the lights of the backpack and the cubes</li>
+      <li>Build your own programs from blocks, made for kids and everyone else</li>
     </ul>
     <p>Robuddy is an independent project. It is not affiliated with the makers of Cozmo. The app and its icon were made with the help of AI.</p>
   </description>
@@ -34,6 +35,10 @@
     <screenshot>
       <caption>Color the backpack and the cubes</caption>
       <image>https://raw.githubusercontent.com/woidboy/robuddy/main/data/screenshots/lights.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Build programs from blocks</caption>
+      <image>https://raw.githubusercontent.com/woidboy/robuddy/main/data/screenshots/code.png</image>
     </screenshot>
     <screenshot>
       <caption>All controls fit on a phone</caption>

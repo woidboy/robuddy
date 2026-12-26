@@ -3,22 +3,13 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, GObject, Gtk
 
+from .blocks import COLORS, get_color_names
+
 EFFECTS = ["solid", "blink", "pulse"]
 
 
 def get_colors() -> list[tuple[str, tuple[int, int, int] | None]]:
-    return [
-        (_("Off"), None),
-        (_("White"), (255, 255, 255)),
-        (_("Red"), (255, 0, 0)),
-        (_("Orange"), (255, 90, 0)),
-        (_("Yellow"), (255, 200, 0)),
-        (_("Green"), (0, 255, 0)),
-        (_("Cyan"), (0, 255, 255)),
-        (_("Blue"), (0, 0, 255)),
-        (_("Purple"), (150, 0, 255)),
-        (_("Pink"), (255, 0, 120)),
-    ]
+    return [(name, COLORS[value]) for name, value in get_color_names()]
 
 
 class Swatch(Gtk.ToggleButton):

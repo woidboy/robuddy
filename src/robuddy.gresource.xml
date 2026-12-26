@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
   <gresource prefix="/app/robuddy">
+    <file preprocess="xml-stripblanks">code_page.ui</file>
     <file preprocess="xml-stripblanks">connect_page.ui</file>
     <file preprocess="xml-stripblanks">drive_page.ui</file>
     <file preprocess="xml-stripblanks">faces_page.ui</file>
@@ -11,6 +12,10 @@
     <file preprocess="xml-stripblanks">shortcuts-dialog.ui</file>
     <file preprocess="xml-stripblanks">window.ui</file>
     <file>style.css</file>
+    <file>editor/editor.css</file>
+    <file>editor/editor.html</file>
+    <file>editor/editor.js</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/blocks-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/colors-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/robot-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/light-symbolic.svg</file>

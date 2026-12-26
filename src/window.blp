@@ -8,6 +8,15 @@ template $RobuddyWindow: Adw.ApplicationWindow {
   height-request: 294;
 
   Adw.Breakpoint {
+    condition ("max-width: 700sp")
+
+    setters {
+      switcher_bar.reveal: true;
+      header_bar.title-widget: narrow_title;
+    }
+  }
+
+  Adw.Breakpoint {
     condition ("max-width: 600sp")
 
     setters {
@@ -104,6 +113,14 @@ template $RobuddyWindow: Adw.ApplicationWindow {
               icon-name: "light-symbolic";
 
               child: $RobuddyLightsPage lights_page {};
+            }
+
+            Adw.ViewStackPage {
+              name: "code";
+              title: _("Code");
+              icon-name: "blocks-symbolic";
+
+              child: $RobuddyCodePage code_page {};
             }
           };
 

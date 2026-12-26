@@ -121,6 +121,15 @@ def load_sound(path: str) -> list[proto.OutputAudio]:
     return pycozmo.audio.encode_pcm(pcm)
 
 
+def make_tone(frequency: float, seconds: float) -> list[proto.OutputAudio]:
+    rate = pycozmo.audio.SAMPLE_RATE
+    t = np.arange(round(seconds * rate)) / rate
+    wave = np.sin(2 * np.pi * frequency * t) + 0.3 * np.sin(4 * np.pi * frequency * t)
+    # Fade in and out, as a hard edge clicks.
+    envelope = np.minimum(1.0, t / 0.01) * np.minimum(1.0, (seconds - t) / 0.06) * np.exp(-1.5 * t)
+    return pycozmo.audio.encode_pcm((wave * envelope * 16000).astype(np.int16))
+
+
 class Robot(GObject.Object):
     __gtype_name__ = "RobuddyRobot"
 
@@ -143,6 +152,7 @@ class Robot(GObject.Object):
         self.cubes: dict[int, Cube] = {}
         self.stop_at_edges = True
         self.max_speed = 120.0
+        self.animating = False
         self._cli: pycozmo.Client | None = None
         self._simulator = None
         self._cancel = threading.Event()
@@ -236,12 +246,14 @@ class Robot(GObject.Object):
     def _on_connected(self) -> None:
         cli = self._cli
         self._reset_motion()
+        self.animating = False
         self.telemetry = Telemetry()
         self.cubes = {}
         self._last_state = time.monotonic()
         cli.add_handler(event.EvtRobotStateUpdated, self._on_state)
         cli.add_handler(event.EvtNewRawCameraImage, self._on_image)
         cli.add_handler(event.EvtCliffDetectedChange, self._on_cliff)
+        cli.add_handler(event.EvtAnimationCompleted, lambda *_: GLib.idle_add(self._on_animation_completed))
         cli.add_handler(proto.ObjectAvailable, self._on_object_available)
         cli.add_handler(proto.ObjectConnectionState, self._on_object_connection)
         cli.add_handler(proto.ObjectTapped, self._on_object_tapped)
@@ -343,7 +355,6 @@ class Robot(GObject.Object):
     # Main loop tick
 
     def _tick(self) -> bool:
-        cli = self._cli
         if time.monotonic() - self._last_state > LOST_TIMEOUT:
             self._tick_id = 0
             self.disconnect_robot()
@@ -352,21 +363,28 @@ class Robot(GObject.Object):
 
         self._ticks += 1
         if self._ticks % TELEMETRY_TICKS == 0:
-            self.telemetry = Telemetry(
-                battery=cli.battery_voltage,
-                on_charger=cli.robot_on_charger,
-                charging=cli.robot_charging,
-                picked_up=cli.robot_picked_up,
-                cliff=self._at_edge(),
-                head=cli.head_angle.radians,
-                lift=min(1.0, max(0.0, cli.lift_position.ratio)),
-                x=cli.pose.position.x,
-                y=cli.pose.position.y,
-                heading=math.degrees(cli.pose.rotation.angle_z.radians),
-            )
+            self.telemetry = self.read()
             self.emit("telemetry", self.telemetry)
         self._send_motion()
         return GLib.SOURCE_CONTINUE
+
+    def read(self) -> Telemetry:
+        """Get the newest readings, without waiting for the next telemetry signal."""
+        cli = self._cli
+        if not cli:
+            return self.telemetry
+        return Telemetry(
+            battery=cli.battery_voltage,
+            on_charger=cli.robot_on_charger,
+            charging=cli.robot_charging,
+            picked_up=cli.robot_picked_up,
+            cliff=self._at_edge(),
+            head=cli.head_angle.radians,
+            lift=min(1.0, max(0.0, cli.lift_position.ratio)),
+            x=cli.pose.position.x,
+            y=cli.pose.position.y,
+            heading=math.degrees(cli.pose.rotation.angle_z.radians),
+        )
 
     def _at_edge(self) -> bool:
         return bool(self._cli.robot_status & pycozmo.RobotStatusFlag.CLIFF_DETECTED)
@@ -408,6 +426,17 @@ class Robot(GObject.Object):
             cli.set_head_angle(self._head_target)
             self._head_target = None
 
+    def run_wheels(self, left: float, right: float) -> bool:
+        """Set the wheel speeds in mm/s, for programs. Returns False if an edge is in the way."""
+        if not self._cli:
+            return False
+        allowed = not (self.stop_at_edges and self._at_edge() and left + right >= 0 and (left or right))
+        wheels = (left, right) if allowed else (0.0, 0.0)
+        if wheels != self._wheels:
+            self._wheels = wheels
+            self._cli.drive_wheels(*wheels)
+        return allowed
+
     def set_lift(self, ratio: float) -> None:
         self._lift_target = min(1.0, max(0.0, ratio))
 
@@ -426,6 +455,7 @@ class Robot(GObject.Object):
         """Stop the motors, the animation and the sound."""
         if self._cli:
             self._reset_motion()
+            self.animating = False
             self._cli.cancel_anim()
             self._cli.stop_all_motors()
 
@@ -502,9 +532,23 @@ class Robot(GObject.Object):
             # An expression that stays on would leave the face blank after the animation.
             cli.clear_screen()
             cli.play_anim(name)
+        def finished(_result, error):
+            if error:
+                self.animating = False
+            done(error)
         self._reset_motion()
+        self.animating = True
         self.emit("face-reset")
-        self._submit(work, lambda _result, error: done(error))
+        self._submit(work, finished)
+
+    def _on_animation_completed(self) -> bool:
+        self.animating = False
+        return GLib.SOURCE_REMOVE
+
+    def play_tone(self, frequency: float, seconds: float) -> None:
+        """Play a soft note on Cozmo's speaker."""
+        if self._cli:
+            self._cli.anim_controller.play_audio(make_tone(frequency, seconds))
 
     # Lights
 

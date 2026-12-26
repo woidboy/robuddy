@@ -1,10 +1,14 @@
 data/robuddy.desktop.in
 data/robuddy.metainfo.xml.in
 src/__init__.py
+src/blocks.py
+src/code_page.blp
+src/code_page.py
 src/connect_page.blp
 src/connect_page.py
 src/drive_page.blp
 src/drive_page.py
+src/examples.py
 src/faces_page.blp
 src/faces_page.py
 src/graphics.py
@@ -14,6 +18,8 @@ src/lights_page.py
 src/main.py
 src/play_page.blp
 src/play_page.py
+src/program.py
+src/programs.py
 src/resources.py
 src/resources_dialog.blp
 src/resources_dialog.py

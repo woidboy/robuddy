@@ -13,10 +13,12 @@ libadwaita and [PyCozmo](https://github.com/zayfod/pycozmo), so it needs no Anki
 - **Faces**: 24 expressions, and any text on the display
 - **Play**: sound files, and Cozmo's original animations with their sounds
 - **Lights**: backpack and cubes
+- **Code**: build programs from blocks, for kids and everyone else, with [Blockly](https://www.blockly.com)
 
 | Desktop | Phone |
 | --- | --- |
 | ![Driving on a desktop](data/screenshots/drive.png) | ![Driving on a phone](data/screenshots/phone.png) |
+| ![A block program](data/screenshots/code.png) | |
 
 The pictures show the built-in simulator. The app also works with a real Cozmo. Reports are welcome.
 
@@ -69,7 +71,8 @@ If the connection fails although the Wi-Fi works, check for a VPN or a firewall 
 | R / F | Lift up / down |
 | T / G | Head up / down |
 | Esc | Stop motors, animation and sound |
-| Alt+1 to Alt+4 | Switch page |
+| Ctrl+Enter | Run or stop the block program |
+| Alt+1 to Alt+5 | Switch page |
 
 ## Code
 
@@ -78,6 +81,9 @@ If the connection fails although the Wi-Fi works, check for a VPN or a firewall 
 | `src/robot.py` | The only file that talks to the robot. Moves PyCozmo's threads and events to the GTK main loop. |
 | `src/simulator.py` | A simulated Cozmo that speaks the real protocol over UDP |
 | `src/window.*`, `src/*_page.*` | One Blueprint file and one Python file for each view |
+| `src/code_page.py`, `src/editor/` | The block editor: a web view with Blockly, which works offline |
+| `src/blocks.py`, `src/examples.py` | The blocks and the example programs |
+| `src/program.py` | Runs block programs. Has the speeds and tolerances for exact driving. |
 | `src/joystick.py` | The stick widget |
 | `src/resources.py` | Download of the original animations |
 
@@ -95,8 +101,9 @@ commit, and push a tag such as `v0.1.0`. This publishes the source tarball and b
 ## Credits
 
 - [PyCozmo](https://github.com/zayfod/pycozmo) by Kaloyan Tenchov talks to the robot.
+- [Blockly](https://github.com/RaspberryPiFoundation/blockly) by the Raspberry Pi Foundation and Google is the block editor.
 - The app and its icon were made with the help of AI ([Claude](https://claude.ai), by Anthropic).
 
 ## License
 
-GPL-3.0-or-later. PyCozmo is under the MIT license. This project is not affiliated with the makers of Cozmo.
+GPL-3.0-or-later. PyCozmo is under the MIT license. Blockly, in `third_party/blockly`, is under the Apache License 2.0. This project is not affiliated with the makers of Cozmo.

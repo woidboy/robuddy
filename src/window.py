@@ -3,6 +3,7 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
+from .code_page import RobuddyCodePage
 from .connect_page import RobuddyConnectPage
 from .drive_page import RobuddyDrivePage
 from .faces_page import RobuddyFacesPage
@@ -31,6 +32,7 @@ class RobuddyWindow(Adw.ApplicationWindow):
     faces_page: RobuddyFacesPage = Gtk.Template.Child()
     play_page: RobuddyPlayPage = Gtk.Template.Child()
     lights_page: RobuddyLightsPage = Gtk.Template.Child()
+    code_page: RobuddyCodePage = Gtk.Template.Child()
 
     def __init__(self, app) -> None:
         super().__init__(application=app)
@@ -47,6 +49,9 @@ class RobuddyWindow(Adw.ApplicationWindow):
         self.faces_page.setup(self.robot, self.toast)
         self.play_page.setup(self.robot, self.settings, self.toast)
         self.lights_page.setup(self.robot, self.toast)
+        self.code_page.setup(self.robot, self.settings, self.toast)
+        # Whoever takes the stick wants to be in control.
+        self.drive_page.joystick.connect("moved", lambda _s, x, y: (x or y) and self.code_page.stop())
 
         self._add_actions()
         self.connect_page.connect("connect-requested", lambda _p, simulate: self.connect_robot(simulate))
@@ -132,6 +137,7 @@ class RobuddyWindow(Adw.ApplicationWindow):
             self.faces_page.reset()
             self.play_page.reset()
             self.lights_page.reset()
+            self.code_page.stop()
         self._update_pages()
         # Keep the screen on while there is a robot to control.
         app = self.get_application()
@@ -149,6 +155,8 @@ class RobuddyWindow(Adw.ApplicationWindow):
         if page == "faces":
             # Otherwise the text field gets the focus, which opens the keyboard on phones.
             self.faces_page.focus_faces()
+        elif page == "code":
+            self.code_page.open()
         elif page == "play":
             self.play_page.refresh()
 
@@ -171,6 +179,7 @@ class RobuddyWindow(Adw.ApplicationWindow):
         self.banner.set_revealed(telemetry.on_charger or telemetry.battery_low)
 
     def stop(self) -> None:
+        self.code_page.stop()
         self.drive_page.release()
         self.robot.stop_everything()
 
@@ -195,5 +204,6 @@ class RobuddyWindow(Adw.ApplicationWindow):
 
     def do_close_request(self) -> bool:
         self.set_visible(False)
+        self.code_page.stop()
         self.robot.disconnect_robot(wait=True)
         return False

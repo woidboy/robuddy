@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+html, body, #editor {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Adwaita Sans", Cantarell, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The categories: a colored dot with a small name below, which also fits on phones. */
+.blocklyToolbox {
+  padding: 6px 0;
+}
+
+.blocklyToolboxCategoryContainer {
+  margin: 0;
+}
+
+.blocklyToolboxCategory {
+  box-sizing: border-box;
+  width: 68px;
+  height: 56px !important;
+  margin: 0 !important;
+  padding: 6px 2px !important;
+  border: none !important;
+  line-height: normal !important;
+  text-align: center;
+  cursor: pointer;
+}
+
+.blocklyToolboxCategory::before {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 3px;
+  border-radius: 50%;
+  background-color: var(--category-color, gray);
+}
+
+.blocklyToolboxCategory.blocklyToolboxSelected::before {
+  background-color: white;
+}
+
+.blocklyToolboxSelected .blocklyToolboxCategoryLabel {
+  color: white !important;
+}
+
+.blocklyToolboxCategory .blocklyTreeRowContentContainer {
+  display: block;
+}
+
+.blocklyToolboxCategoryIcon {
+  display: none !important;
+}
+
+.blocklyToolboxCategoryLabel {
+  display: block;
+  font: 600 11px "Adwaita Sans", Cantarell, sans-serif !important;
+  color: inherit;
+}

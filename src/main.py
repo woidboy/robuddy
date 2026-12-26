@@ -31,7 +31,7 @@ class RobuddyApplication(Adw.Application):
             self.add_action(action)
         self.set_accels_for_action("app.quit", ["<Control>q"])
         self.set_accels_for_action("window.close", ["<Control>w"])
-        for i in range(4):
+        for i in range(5):
             self.set_accels_for_action(f"win.show-page({i})", [f"<Alt>{i + 1}"])
 
     def do_handle_local_options(self, options) -> int:
@@ -64,7 +64,8 @@ class RobuddyApplication(Adw.Application):
             comments=_("Robuddy is an independent project. It is not affiliated with the makers of Cozmo. "
                        "The app and its icon were made with the help of AI."),
         )
-        about.add_acknowledgement_section(_("Built With"), ["PyCozmo https://github.com/zayfod/pycozmo"])
+        about.add_acknowledgement_section(_("Built With"), [
+            "PyCozmo https://github.com/zayfod/pycozmo", "Blockly https://github.com/RaspberryPiFoundation/blockly"])
         about.add_credit_section(_("Made With AI"), ["Claude, an AI by Anthropic https://claude.ai"])
         about.present(self.get_active_window())
 

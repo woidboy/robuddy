@@ -1,0 +1,160 @@
+"""Tests of the block programs. They run on the simulated robot."""
+
+import json
+import math
+
+import pytest
+from pycozmo import protocol_encoder as proto
+from test_robot import robot, sent, spin, wait  # noqa: F401  (robot is a fixture)
+
+from robuddy import programs
+from robuddy.blocks import get_block_definitions, get_toolbox
+from robuddy.examples import _b, _build, _builtin, get_examples
+from robuddy.program import ProgramError, Runner, walk
+
+
+class Result:
+    def __init__(self, robot):  # noqa: F811
+        self.steps, self.done = [], []
+        self.runner = Runner(robot, self.steps.append, self.done.append)
+
+    def run(self, *stacks, timeout=20.0):
+        self.runner.start(_build(*stacks))
+        spin(lambda: self.done, timeout)
+        return self.done[0]
+
+
+@pytest.fixture
+def result(robot):  # noqa: F811
+    result = Result(robot)
+    yield result
+    result.runner.stop()
+
+
+START = _b("start")
+
+
+def test_every_block_can_run():
+    kinds = {block["type"] for block in get_block_definitions()}
+    toolbox = [b["type"] for c in get_toolbox()["contents"] for b in c.get("contents", [])]
+    assert kinds <= set(toolbox)
+    for kind in [*toolbox, "variables_get", "variables_set", "math_change"]:
+        assert hasattr(Runner, "_do_" + kind) or hasattr(Runner, "_get_" + kind) \
+            or kind in ("robuddy_start", "robuddy_when_tapped"), kind
+
+
+def test_examples_use_known_blocks_and_values():
+    definitions = {d["type"]: d for d in get_block_definitions()}
+    toolbox = {b["type"] for c in get_toolbox()["contents"] for b in c.get("contents", [])}
+    for _name, state in get_examples():
+        for block in walk(state):
+            assert block["type"] in toolbox
+            if block["type"] in definitions:
+                args = {a["name"]: a for a in definitions[block["type"]].get("args0", [])}
+                for name, value in block.get("fields", {}).items():
+                    assert value in [v for _label, v in args[name]["options"]]
+
+
+@pytest.mark.parametrize("cm, direction, expected", [(20, "forward", 200), (15, "backward", -150), (-10, "forward", -100)])
+def test_drive(robot, result, cm, direction, expected):  # noqa: F811
+    sim = robot._simulator
+    assert result.run([START, _b("drive", {"CM": cm}, DIR=direction)]) is None
+    assert sim.x == pytest.approx(expected, abs=8)
+    assert sim.wheels == [0, 0]
+
+
+@pytest.mark.parametrize("degrees, direction, expected", [(90, "left", 90), (360, "right", -360), (720, "left", 720)])
+def test_turn(robot, result, degrees, direction, expected):  # noqa: F811
+    assert result.run([START, _b("turn", {"DEG": degrees}, DIR=direction)], timeout=40) is None
+    assert math.degrees(robot._simulator.heading) == pytest.approx(expected, abs=5)
+
+
+def test_square(robot, result):  # noqa: F811
+    sim = robot._simulator
+    assert result.run([START, _builtin("controls_repeat_ext", {"TIMES": 4, "DO": [
+        _b("drive", {"CM": 10}, DIR="forward"), _b("turn", {"DEG": 90}, DIR="left")]})], timeout=40) is None
+    assert math.hypot(sim.x, sim.y) < 25
+    assert math.degrees(sim.heading) == pytest.approx(360, abs=12)
+
+
+def test_stop_ends_everything(robot, result):  # noqa: F811
+    sim = robot._simulator
+    result.runner.start(_build([START, _b("forever", {"DO": [_b("drive", {"CM": 50}, DIR="forward")]})]))
+    spin(lambda: sim.x > 30)
+    result.runner.stop()
+    spin(lambda: sim.wheels == [0, 0])
+    x = sim.x
+    wait(0.4)
+    assert sim.x == x and not result.done
+
+
+def test_empty_forever_does_not_block(result):
+    result.runner.start(_build([START, _b("forever")]))
+    wait(0.3)
+    assert result.runner.running
+
+
+def test_edge_stops_the_step_and_the_program_goes_on(robot, result):  # noqa: F811
+    sim = robot._simulator
+    sim.x = 500
+    wait(0.2)
+    assert result.run([START, _b("drive", {"CM": 50}, DIR="forward"),
+                       _builtin("controls_if", {"IF0": [_b("sense", WHAT="edge")], "DO0": [
+                           _b("drive", {"CM": 10}, DIR="backward"), _b("face", FACE="Surprise")]})]) is None
+    assert 440 < sim.x < 510
+    assert result.done == [None] and len(result.steps) == 6     # 5 blocks and the end.
+
+
+def test_cube_tap(robot, result):  # noqa: F811
+    spin(lambda: len(robot.cubes) == 3)
+    result.runner.start(_build([_b("when_tapped", CUBE="2"), _b("cube_light", CUBE="2", COLOR="red")]))
+    cube = next(cube for cube in robot.cubes.values() if cube.number == 2)
+    spin(lambda: cube.object_id is not None)
+    assert not sent(robot, proto.CubeLights)
+    for _i in range(2):
+        before = len(sent(robot, proto.CubeLights))
+        robot._simulator.send(proto.ObjectTapped(object_id=cube.object_id, num_taps=1))
+        spin(lambda: len(sent(robot, proto.CubeLights)) > before)
+        wait(0.2)
+    assert result.runner.running
+
+
+def test_values(result):
+    value = result.runner
+
+    def number(n):
+        return {"type": "math_number", "fields": {"NUM": n}}
+
+    def get(kind, fields, **inputs):
+        block = {"type": kind, "fields": fields, "inputs": {k: {"shadow": v} for k, v in inputs.items()}}
+        return value._value({"inputs": {"X": {"block": block}}}, "X", None)
+    assert get("math_arithmetic", {"OP": "MULTIPLY"}, A=number(6), B=number(7)) == 42
+    assert get("math_arithmetic", {"OP": "ADD"}, A=number(6)) == 6
+    assert get("logic_compare", {"OP": "LT"}, A=number(1), B=number(2)) is True
+    assert 1 <= get("math_random_int", {}, FROM=number(6), TO=number(1)) <= 6
+    with pytest.raises(ProgramError):
+        get("math_arithmetic", {"OP": "DIVIDE"}, A=number(1), B=number(0))
+    with pytest.raises(ProgramError):
+        get("math_arithmetic", {"OP": "POWER"}, A=number(-1), B=number(0.5))
+
+
+def test_errors_are_reported(result):
+    assert isinstance(result.run([_b("drive", {"CM": 5}, DIR="forward")]), ProgramError)
+    result.done.clear()
+    assert isinstance(result.run([START, _b("from_the_future")]), ProgramError)
+
+
+def test_programs(tmp_path, monkeypatch):
+    monkeypatch.setattr(programs, "get_directory", lambda: tmp_path / "programs")
+    assert programs.clean_name("../../.a/b\n") == "ab"
+    assert programs.list_names() == []
+    programs.save("Tanz für Mia", {"blocks": {}})
+    assert programs.unique_name("tanz für mia") == "tanz für mia 2"
+    assert programs.load("Tanz für Mia") == {"blocks": {}}
+    programs.rename("Tanz für Mia", "Neu")
+    assert programs.list_names() == ["Neu"]
+    (tmp_path / "programs" / "Neu.json").write_text("{broken")
+    assert programs.load("Neu") == {}
+    programs.delete("Neu")
+    assert programs.list_names() == []
+    json.dumps(get_examples())

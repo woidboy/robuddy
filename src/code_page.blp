@@ -1,0 +1,90 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $RobuddyCodePage: Adw.Bin {
+  child: Adw.ToolbarView {
+    top-bar-style: raised;
+
+    [top]
+    Box {
+      styles [
+        "toolbar",
+      ]
+
+      MenuButton program_button {
+        always-show-arrow: true;
+        tooltip-text: _("Programs");
+
+        child: Label program_label {
+          ellipsize: end;
+          max-width-chars: 24;
+        };
+      }
+
+      Separator {
+        hexpand: true;
+
+        styles [
+          "spacer",
+        ]
+      }
+
+      Button undo_button {
+        icon-name: "edit-undo-symbolic";
+        tooltip-text: _("Undo");
+        sensitive: false;
+        clicked => $on_undo_clicked();
+      }
+
+      Button redo_button {
+        icon-name: "edit-redo-symbolic";
+        tooltip-text: _("Redo");
+        sensitive: false;
+        clicked => $on_redo_clicked();
+      }
+
+      Button run_button {
+        clicked => $on_run_clicked();
+        margin-start: 6;
+
+        child: Adw.ButtonContent run_content {
+          icon-name: "media-playback-start-symbolic";
+          label: _("Run");
+        };
+
+        styles [
+          "suggested-action",
+        ]
+      }
+    }
+
+    content: Stack stack {
+      StackPage {
+        name: "loading";
+
+        child: Adw.Spinner {
+          halign: center;
+          valign: center;
+          width-request: 32;
+          height-request: 32;
+        };
+      }
+
+      StackPage {
+        name: "editor";
+
+        child: Adw.Bin editor_bin {};
+      }
+
+      StackPage {
+        name: "unavailable";
+
+        child: Adw.StatusPage {
+          icon-name: "blocks-symbolic";
+          title: _("No Block Editor");
+          description: _("The block editor needs WebKitGTK 6.0, which is not installed");
+        };
+      }
+    };
+  };
+}

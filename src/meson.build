@@ -1,5 +1,6 @@
 blueprints = custom_target('blueprints',
   input: files(
+    'code_page.blp',
     'connect_page.blp',
     'drive_page.blp',
     'faces_page.blp',
@@ -35,14 +36,19 @@ configure_file(
 
 install_data(
   '__init__.py',
+  'blocks.py',
+  'code_page.py',
   'connect_page.py',
   'drive_page.py',
+  'examples.py',
   'faces_page.py',
   'graphics.py',
   'joystick.py',
   'lights_page.py',
   'main.py',
   'play_page.py',
+  'program.py',
+  'programs.py',
   'resources.py',
   'resources_dialog.py',
   'robot.py',

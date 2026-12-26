@@ -28,6 +28,7 @@ conf = configuration_data({
 
 subdir('data')
 subdir('src')
+subdir('third_party/blockly')
 subdir('po')
 
 gnome.post_install(

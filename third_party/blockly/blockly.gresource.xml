@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/app/robuddy/editor/blockly">
+    <file compressed="true">blockly_compressed.js</file>
+    <file compressed="true">blocks_compressed.js</file>
+    <file compressed="true">media/1x1.gif</file>
+    <file compressed="true">media/delete-icon.svg</file>
+    <file compressed="true">media/dropdown-arrow.svg</file>
+    <file compressed="true">media/foldout-icon.svg</file>
+    <file compressed="true">media/handclosed.cur</file>
+    <file compressed="true">media/handdelete.cur</file>
+    <file compressed="true">media/handopen.cur</file>
+    <file compressed="true">media/pilcrow.png</file>
+    <file compressed="true">media/quote0.png</file>
+    <file compressed="true">media/quote1.png</file>
+    <file compressed="true">media/resize-handle.svg</file>
+    <file compressed="true">media/sprites.svg</file>
+    <file compressed="true">msg/en.js</file>
+  </gresource>
+</gresources>

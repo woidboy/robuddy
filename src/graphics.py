@@ -7,6 +7,7 @@ import gi
 gi.require_version("PangoCairo", "1.0")
 from gi.repository import Gdk, GLib, Pango, PangoCairo
 from PIL import Image
+from pycozmo import expressions, procedural_face
 
 FACE_SIZE = (128, 64)
 FACE_COLOR = (111, 224, 255)
@@ -16,6 +17,12 @@ def texture_from_image(image: Image.Image) -> Gdk.Texture:
     image = image.convert("RGB")
     return Gdk.MemoryTexture.new(
         image.width, image.height, Gdk.MemoryFormat.R8G8B8, GLib.Bytes.new(image.tobytes()), image.width * 3)
+
+
+def face_image(kind: str) -> Image.Image:
+    """Draw one of PyCozmo's expressions by its class name, or a neutral face for "auto"."""
+    face = procedural_face.ProceduralFace() if kind == "auto" else getattr(expressions, kind)()
+    return face.render()
 
 
 def face_texture(image: Image.Image) -> Gdk.Texture:
