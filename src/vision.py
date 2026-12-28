@@ -12,6 +12,7 @@ import numpy as np
 from gi.repository import GLib
 
 from .cubes import FOCAL_LENGTH, CubeFinder, CubeSide
+from .robot import Pose
 
 log = logging.getLogger(__name__)
 
@@ -35,12 +36,19 @@ class Detection:
     box: tuple[int, int, int, int]      # Left, top, right and bottom in pixels.
     time: float = 0.0
     count: int = 1  # In how many pictures in a row.
-    side: CubeSide | None = None        # For cubes.
+    side: CubeSide | None = None        # For cubes, the best side in sight.
+    sides: tuple[CubeSide, ...] = ()    # For cubes, all sides in sight.
+    pose: Pose | None = None            # Of the robot when it took the picture.
 
     @property
     def angle(self) -> float:
-        """Degrees to turn right to face it."""
+        """Degrees to the right of where the camera looked."""
         return self.x * HORIZONTAL_VIEW / 2
+
+    @property
+    def heading(self) -> float:
+        """The heading with which the robot faces it, no matter how it moved since the picture."""
+        return self.pose.heading - self.angle
 
 
 def available() -> bool:
@@ -91,11 +99,12 @@ class Detector:
             sides.sort(key=lambda side: side.forward + abs(side.turn))
             for kind in kinds:
                 if kind in CUBES:
-                    side = next((s for s in sides if CUBES[kind] in (None, s.number)), None)
-                    if side:
+                    matching = [s for s in sides if CUBES[kind] in (None, s.number)]
+                    if matching:
+                        side = matching[0]
                         low, high = side.corners.min(axis=0), side.corners.max(axis=0)
                         add(kind, *low, *(high - low))
-                        found[kind].side = side
+                        found[kind].side, found[kind].sides = side, tuple(matching)
         if any(kind in HUES for kind in kinds):
             hsv = cv2.cvtColor(cv2.GaussianBlur(rgb, (5, 5), 0), cv2.COLOR_RGB2HSV)
             for kind in kinds:
@@ -146,6 +155,7 @@ class Watcher:
     def stop(self) -> None:
         self._generation += 1
         self._found = {}
+        self._moved = 0.0
         if self._kinds:
             self._kinds = frozenset()
             self.robot.set_camera(False, user="vision")
@@ -167,32 +177,37 @@ class Watcher:
             return detection
         return None
 
+    def get_latest(self, kind: str) -> Detection | None:
+        """Get the last detection, no matter how old it is."""
+        return self._found.get(kind)
+
     def _on_frame(self, image) -> None:
         now = time.monotonic()
-        if self.robot.moving:
-            self._moved = now
+        pose = self.robot.frame_pose
+        if pose.moving:
+            self._moved = pose.time
         if not self._kinds or self._busy:
             return      # Skip pictures while the last one is not done.
         self._busy = True
-        head, focal = self.robot.read().head, self.robot.focal_length
-        kinds, generation, moving = self._kinds, self._generation, now - self._moved < SETTLE_SECONDS
+        focal = self.robot.focal_length
+        kinds, generation, moving = self._kinds, self._generation, 0 <= pose.time - self._moved < SETTLE_SECONDS
 
         def work():
             found = {}
             try:
                 self._detector = self._detector or Detector()
-                found = self._detector.detect(image, kinds, moving, head, focal)
+                found = self._detector.detect(image, kinds, moving, pose.head, focal)
             except Exception:
                 log.exception("Could not look at the picture")
-            GLib.idle_add(self._finish, image, found, now, generation)
+            GLib.idle_add(self._finish, image, found, now, pose, generation)
         self._worker.submit(work)
 
-    def _finish(self, image, found, taken: float, generation: int) -> bool:
+    def _finish(self, image, found, taken: float, pose: Pose, generation: int) -> bool:
         self._busy = False
         if generation == self._generation:
             for kind, detection in found.items():
                 before = self._found.get(kind)
-                detection.time = taken
+                detection.time, detection.pose = taken, pose
                 if before and taken - before.time < KEEP_SECONDS:
                     detection.count = before.count + 1
                 self._found[kind] = detection

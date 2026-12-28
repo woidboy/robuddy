@@ -89,6 +89,53 @@ def _locate(corners: np.ndarray, head: float, focal: float):
     return best, best_error
 
 
+class CubeTrack:
+    """Where one side of a cube is on the ground, from many pictures while the robot moves."""
+
+    PICTURES = 6
+
+    def __init__(self) -> None:
+        self._places: list[tuple[float, float, float]] = []
+        self._strange = 0
+        self.number: int | None = None
+
+    @property
+    def is_empty(self) -> bool:
+        return not self._places
+
+    def add(self, sides, pose) -> None:
+        """Add the sides from a picture, with the position that the robot had when it took it."""
+        places = []
+        for side in sides:
+            heading = math.radians(pose.heading)
+            ahead = side.forward + camera_position(pose.head)[0]
+            places.append((pose.x + ahead * math.cos(heading) - side.left * math.sin(heading),
+                           pose.y + ahead * math.sin(heading) + side.left * math.cos(heading),
+                           pose.heading + side.turn, side.number))
+        if self._places:
+            # Stay with the same side of the same cube.
+            x, y, turn = self.get()
+            fitting = [p for p in places if math.hypot(p[0] - x, p[1] - y) < 45
+                       and abs(math.remainder(p[2] - turn, 360)) < 35]
+            if not fitting:
+                self._strange += 1
+                if self._strange < 5:
+                    return
+                self._places = []       # The cube was moved.
+            else:
+                places = fitting
+        self._strange = 0
+        *place, self.number = places[0]
+        self._places = [*self._places, tuple(place)][-self.PICTURES:]
+
+    def get(self) -> tuple[float, float, float]:
+        """The center of the side on the ground, and the heading with which to look straight at it."""
+        x, y, _turn = np.median(np.array(self._places), axis=0)
+        first = self._places[-1][2]
+        turn = first + float(np.median([math.remainder(place[2] - first, 360) for place in self._places]))
+        return float(x), float(y), turn
+
+
 def find_images() -> Path:
     here = Path(__file__).parent
     return next(path for path in (here.parent / "cubes", here.parent / "data" / "cubes") if path.exists())

@@ -10,6 +10,7 @@ import logging
 import math
 import threading
 import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import IntEnum
@@ -76,6 +77,17 @@ class Telemetry:
     @property
     def battery_low(self) -> bool:
         return 0.0 < self.battery < LOW_BATTERY
+
+
+@dataclass
+class Pose:
+    """Where the robot was at a time of its own clock, in mm and degrees. The head is in radians."""
+    time: float = 0.0       # Seconds
+    x: float = 0.0
+    y: float = 0.0
+    heading: float = 0.0
+    head: float = 0.0
+    moving: bool = False
 
 
 @dataclass
@@ -166,6 +178,10 @@ class Robot(GObject.Object):
         self._ticks = 0
         self._last_state = 0.0
         self._frame: Image.Image | None = None
+        self._frame_time = 0
+        self._poses: deque[Pose] = deque(maxlen=90)     # Three seconds.
+        self.frame_pose = Pose()
+        self.picture_age = 0.0  # Seconds that the last picture took to arrive.
         self._frame_lock = threading.Lock()
         self._reset_motion()
 
@@ -259,6 +275,8 @@ class Robot(GObject.Object):
         self.cubes = {}
         self._last_state = time.monotonic()
         cli.add_handler(event.EvtRobotStateUpdated, self._on_state)
+        self._poses.clear()
+        cli.add_handler(proto.RobotState, self._on_pose)
         cli.add_handler(event.EvtNewRawCameraImage, self._on_image)
         cli.add_handler(event.EvtCliffDetectedChange, self._on_cliff)
         cli.add_handler(event.EvtAnimationCompleted, lambda *_: GLib.idle_add(self._on_animation_completed))
@@ -307,18 +325,38 @@ class Robot(GObject.Object):
     def _on_state(self, cli) -> None:
         self._last_state = time.monotonic()
 
+    def _on_pose(self, cli, pkt) -> None:
+        self._poses.append(Pose(
+            pkt.timestamp / 1000, pkt.pose_x, pkt.pose_y, math.degrees(pkt.pose_angle_rad), pkt.head_angle_rad,
+            bool(pkt.status & pycozmo.RobotStatusFlag.IS_MOVING)))
+
+    def _get_pose(self, taken: int) -> Pose:
+        """Find where the robot was when it took a picture. Pictures arrive late, so it has moved since."""
+        poses = list(self._poses)
+        if not poses:
+            return Pose()
+        newest = poses[-1].time
+        self.picture_age = newest - taken / 1000
+        if not taken or not -0.2 < self.picture_age < 2.5:
+            self.picture_age = -1.0     # Unknown, so assume a usual delay.
+            taken = (newest - 0.25) * 1000
+        return min(poses, key=lambda pose: abs(pose.time - taken / 1000))
+
     def _on_image(self, cli, image: Image.Image) -> None:
         # Keep only the newest frame, so a slow device shows fewer frames instead of old ones.
         with self._frame_lock:
             pending = self._frame is not None
             self._frame = image
+            self._frame_time = cli.last_image_timestamp or 0
         if not pending:
             GLib.idle_add(self._emit_frame)
 
     def _emit_frame(self) -> bool:
         with self._frame_lock:
             image, self._frame = self._frame, None
+            taken = self._frame_time
         if image and self.connected:
+            self.frame_pose = self._get_pose(taken)
             self.emit("camera-frame", image)
         return GLib.SOURCE_REMOVE
 

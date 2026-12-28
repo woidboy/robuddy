@@ -23,6 +23,7 @@ from .cubes import CUBE_SIZE, FRAME_SIZE, camera_position, find_images, project,
 TABLE = 600.0           # Half the width of the table, in mm.
 CHARGER = 90.0          # The robot starts on the charger and leaves it after this distance.
 CHUNK = 1000
+PICTURE_DELAY = 0.25     # Pictures arrive late, as from the real robot over Wi-Fi.
 FOCAL = 290.0
 BALL = (520.0, 15.0, 80.0)               # Position and size of a red ball.
 # Position, height above the camera, and size of the faces. One is only in sight when Cozmo looks up.
@@ -83,6 +84,9 @@ class Simulator(threading.Thread):
         self.conn = pycozmo.conn.Connection(("127.0.0.1", 0), server=True)
         self.address = self.conn.sock.getsockname()
         self.running = True
+        self.picture_delay = PICTURE_DELAY
+        self.pictures: list[tuple[float, int, bytes]] = []       # Taken, but not sent yet.
+        self.started = time.monotonic()
         self.ready = False
         self.received: list = []        # Every command except the steady animation stream.
         self.x = self.y = self.heading = 0.0
@@ -209,7 +213,8 @@ class Simulator(threading.Thread):
                 self.step(period)
                 self.send_state()
                 if self.camera and frame % 2 == 0:
-                    self.send_image()
+                    self.take_picture()
+                self.send_pictures()
                 frame += 1
             time.sleep(period)
 
@@ -283,12 +288,17 @@ class Simulator(threading.Thread):
             status |= flags.IS_MOVING | flags.ARE_WHEELS_MOVING
         lift = pycozmo.robot.LiftPosition(height=pycozmo.util.Distance(mm=self.lift))
         self.send(proto.RobotState(
+            timestamp=self.now(),
             pose_origin_id=1, pose_x=self.x, pose_y=self.y,
             pose_angle_rad=math.remainder(self.heading, math.tau),
             lwheel_speed_mmps=self.wheels[0], rwheel_speed_mmps=self.wheels[1],
             head_angle_rad=self.head, lift_angle_rad=lift.angle.radians,
             accel_x=9806.65 * math.sin(self.head), accel_z=9806.65 * math.cos(self.head),
             battery_voltage=self.battery, status=status, cliff_data_raw=(800, 0, 0, 0)))
+
+    def now(self) -> int:
+        """The clock of the robot in ms."""
+        return round((time.monotonic() - self.started) * 1000)
 
     # Camera
 
@@ -362,13 +372,20 @@ class Simulator(threading.Thread):
             ImageDraw.Draw(mask).polygon([tuple(corner) for corner in corners], fill=255)
             image.paste(warped, (0, 0), mask)
 
-    def send_image(self) -> None:
+    def take_picture(self) -> None:
         buffer = io.BytesIO()
         self.render().save(buffer, "JPEG", quality=60)
-        data = buffer.getvalue()
+        self.pictures.append((time.monotonic() + self.picture_delay, self.now(), buffer.getvalue()))
+
+    def send_pictures(self) -> None:
+        while self.pictures and self.pictures[0][0] <= time.monotonic():
+            _due, taken, data = self.pictures.pop(0)
+            self.send_picture(taken, data)
+
+    def send_picture(self, taken: int, data: bytes) -> None:
         chunks = [data[i:i + CHUNK] for i in range(0, len(data), CHUNK)]
         self.image_id = (self.image_id + 1) % 0xFFFF
         for i, chunk in enumerate(chunks):
             self.send(proto.ImageChunk(
-                frame_timestamp=1, image_id=self.image_id, image_encoding=proto.ImageEncoding.JPEGColor,
+                frame_timestamp=taken, image_id=self.image_id, image_encoding=proto.ImageEncoding.JPEGColor,
                 image_resolution=proto.ImageResolution.QVGA, image_chunk_count=len(chunks), chunk_id=i, data=chunk))

@@ -61,6 +61,18 @@ def test_pick_up_and_put_down(robot, x, y, turn):  # noqa: F811
     assert not robot.carrying and sim.carried is None
 
 
+def test_late_pictures(robot):  # noqa: F811
+    """Over Wi-Fi, the robot has moved on when a picture arrives."""
+    sim = robot._simulator
+    clear(sim, 2, 3)
+    sim.picture_delay = 0.8
+    sim.cubes[KEYS[1]] = [230, 70, math.radians(25)]
+    done = []
+    Runner(robot, on_finished=done.append).start(_build([_b("start"), _b("pick_up", WHAT="cube")]))
+    spin(lambda: done, 40)
+    assert sim.carried == KEYS[1]
+
+
 def test_gives_up_without_a_cube(robot):  # noqa: F811
     clear(robot._simulator, 1, 2, 3)
     done = []
