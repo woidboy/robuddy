@@ -11,11 +11,14 @@ import math
 import threading
 import time
 
+import numpy as np
 import pycozmo
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from pycozmo import protocol_encoder as proto
 from pycozmo.frame import Frame
 from pycozmo.protocol_declaration import MAX_SEQ, FrameType
+
+from .cubes import CUBE_SIZE, FRAME_SIZE, camera_position, find_images, project, side_points
 
 TABLE = 600.0           # Half the width of the table, in mm.
 CHARGER = 90.0          # The robot starts on the charger and leaves it after this distance.
@@ -24,11 +27,33 @@ FOCAL = 290.0
 BALL = (520.0, 15.0, 80.0)               # Position and size of a red ball.
 # Position, height above the camera, and size of the faces. One is only in sight when Cozmo looks up.
 FACES = ((620.0, 230.0, 130.0, 150.0), (620.0, -150.0, 480.0, 150.0))
+# Type, position, direction in degrees and color of the lights of the cubes.
 CUBES = {
-    0x1001: (proto.ObjectType.Block_LIGHTCUBE1, 380, 90, (224, 27, 36)),
-    0x1002: (proto.ObjectType.Block_LIGHTCUBE2, 460, -130, (46, 194, 126)),
-    0x1003: (proto.ObjectType.Block_LIGHTCUBE3, -300, 280, (53, 132, 228)),
+    0x1001: (proto.ObjectType.Block_LIGHTCUBE1, 380, 90, 20, (224, 27, 36)),
+    0x1002: (proto.ObjectType.Block_LIGHTCUBE2, 460, -130, -10, (46, 194, 126)),
+    0x1003: (proto.ObjectType.Block_LIGHTCUBE3, -300, 280, 0, (53, 132, 228)),
 }
+
+
+# The lift touches a cube at this distance, and catches it if it stands straight enough in front of it.
+CONTACT = 26.0
+CATCH_SIDEWAYS, CATCH_DEGREES = 5.0, 10.0
+
+
+def draw_side(number: int, mirrored: bool, color) -> Image.Image:
+    """Draw a side of a cube, with 4 pixels for each mm."""
+    size = round(CUBE_SIZE * 4)
+    image = Image.new("RGB", (size, size), (225, 225, 225))
+    draw = ImageDraw.Draw(image)
+    corner = size // 5
+    for x in (0, size - corner):
+        for y in (0, size - corner):
+            draw.rectangle((x, y, x + corner, y + corner), fill=(61, 56, 70), outline=color, width=4)
+    symbol = Image.open(find_images() / f"{number}.png").convert("L").resize((round(FRAME_SIZE * 4),) * 2)
+    if mirrored:
+        symbol = symbol.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    image.paste(symbol, ((size - symbol.width) // 2,) * 2)
+    return image
 
 
 def draw_face(size: int) -> Image.Image:
@@ -61,6 +86,10 @@ class Simulator(threading.Thread):
         self.ready = False
         self.received: list = []        # Every command except the steady animation stream.
         self.x = self.y = self.heading = 0.0
+        self.cubes = {key: [x, y, math.radians(turn)] for key, (_kind, x, y, turn, _color) in CUBES.items()}
+        self.carried: int | None = None
+        self.sides = {(key, mirrored): draw_side(number, mirrored, cube[4])
+                      for number, (key, cube) in enumerate(CUBES.items(), 1) for mirrored in (False, True)}
         self.wheels = [0.0, 0.0]
         self.target_wheels = [0.0, 0.0]
         self.head = self.target_head = 0.0
@@ -212,8 +241,34 @@ class Simulator(threading.Thread):
         self.head = min(pycozmo.MAX_HEAD_ANGLE.radians, max(pycozmo.MIN_HEAD_ANGLE.radians, self.head))
         if self.lift_speed:
             self.target_lift = self.lift + self.lift_speed * 60
+        lift_before = self.lift
         self.lift = self.approach(self.lift, self.target_lift, 150 * dt)
         self.lift = min(pycozmo.MAX_LIFT_HEIGHT.mm, max(pycozmo.MIN_LIFT_HEIGHT.mm, self.lift))
+
+        self.move_cubes(lift_before)
+
+    def move_cubes(self, lift_before: float) -> None:
+        """Push the cubes that are in the way, and lift one that is right in front of the lift."""
+        cos, sin = math.cos(self.heading), math.sin(self.heading)
+        if self.carried is not None:
+            distance = CONTACT + CUBE_SIZE / 2
+            self.cubes[self.carried][:2] = [self.x + distance * cos, self.y + distance * sin]
+            self.cubes[self.carried][2] = self.heading
+            if self.lift < 38:
+                self.carried = None
+            return
+        for key, cube in self.cubes.items():
+            dx, dy = cube[0] - self.x, cube[1] - self.y
+            ahead, sideways = dx * cos + dy * sin, dy * cos - dx * sin
+            gap = ahead - CUBE_SIZE / 2 - CONTACT
+            if ahead < 0 or abs(sideways) > 45 or gap > 6:
+                continue
+            turned = math.degrees(math.remainder(cube[2] - self.heading, math.pi / 2))
+            if lift_before < 40 <= self.lift and abs(sideways) < CATCH_SIDEWAYS and abs(turned) < CATCH_DEGREES:
+                self.carried = key
+            elif gap < 0 and self.lift < 75:
+                cube[0] -= gap * cos
+                cube[1] -= gap * sin
 
     def send_state(self) -> None:
         flags = pycozmo.RobotStatusFlag
@@ -263,23 +318,49 @@ class Simulator(threading.Thread):
             size, bottom = BALL[2] * FOCAL / depth, horizon + 40 * FOCAL / depth
             draw.ellipse((x - size / 2, bottom - size, x + size / 2, bottom), fill=(210, 30, 40))
 
-        cubes = []
-        for kind, cx, cy, color in CUBES.values():
-            dx, dy = cx - self.x, cy - self.y
-            depth = dx * math.cos(self.heading) + dy * math.sin(self.heading)
-            side = dx * math.sin(self.heading) - dy * math.cos(self.heading)
-            if depth > 40:
-                cubes.append((depth, side, color))
-        for depth, side, color in sorted(cubes, reverse=True):
-            scale = FOCAL / depth
-            x, bottom, size = 160 + side * scale, horizon + 40 * scale, 44 * scale
-            box = (x - size / 2, bottom - size, x + size / 2, bottom)
-            draw.rounded_rectangle(box, size * 0.12, fill=(61, 56, 70), outline=color, width=max(1, int(size * 0.12)))
+        self.draw_cubes(image)
 
-        # The arm of the lift crosses the picture when it is halfway up.
-        lift = horizon - (self.lift - 49) * 6
-        draw.rectangle((60, lift - 10, 260, lift + 10), fill=(36, 31, 49))
+        # The bar of the lift crosses the picture when it is halfway up, or when Cozmo looks down.
+        _offset, height = camera_position(self.head)
+        up = self.lift - pycozmo.MIN_LIFT_HEIGHT.mm + 10 - height
+        bar = project(np.array([[27, 32, up + 3], [27, -32, up - 3]], float), self.head, FOCAL)
+        if bar[0][1] < 240 and bar[1][1] > 0 and bar[1][1] > bar[0][1]:
+            draw.rectangle((*bar[0], *bar[1]), fill=(36, 31, 49))
         return image if self.color else image.convert("L")
+
+    def draw_cubes(self, image: Image.Image) -> None:
+        offset, height = camera_position(self.head)
+        cos, sin = math.cos(self.heading), math.sin(self.heading)
+        visible = []
+        for key, (x, y, turn) in self.cubes.items():
+            bottom = self.lift - pycozmo.MIN_LIFT_HEIGHT.mm if key == self.carried else 0.0
+            for i in range(4):
+                # Center of the side, and the direction to look straight at it, as seen from the camera.
+                direction = turn + i * math.pi / 2
+                dx = x - CUBE_SIZE / 2 * math.cos(direction) - self.x
+                dy = y - CUBE_SIZE / 2 * math.sin(direction) - self.y
+                forward, left = dx * cos + dy * sin - offset, dy * cos - dx * sin
+                relative = direction - self.heading
+                if forward > 35 and forward * math.cos(relative) + left * math.sin(relative) > 5:
+                    points = side_points(forward, left, bottom + CUBE_SIZE / 2 - height, relative, CUBE_SIZE)
+                    visible.append((forward, key, i % 2 == 1, project(points, self.head, FOCAL)))
+        for _forward, key, mirrored, corners in sorted(visible, key=lambda side: -side[0]):
+            side = self.sides[key, mirrored]
+            if np.abs(corners).max() > 1500:
+                continue
+            # The eight numbers with which Pillow finds the pixel of the side for each pixel of the picture.
+            source = np.array([[0, 0], [side.width, 0], [side.width, side.height], [0, side.height]], float)
+            rows, values = [], []
+            for (px, py), (sx, sy) in zip(corners, source):
+                rows += [[px, py, 1, 0, 0, 0, -sx * px, -sx * py], [0, 0, 0, px, py, 1, -sy * px, -sy * py]]
+                values += [sx, sy]
+            numbers = np.linalg.solve(np.array(rows), np.array(values))
+            size = float(np.ptp(corners[:, 0]))
+            small = side if size > 90 else side.filter(ImageFilter.GaussianBlur(min(6.0, 90 / max(size, 8.0))))
+            warped = small.transform(image.size, Image.Transform.PERSPECTIVE, numbers, Image.Resampling.BILINEAR)
+            mask = Image.new("L", image.size)
+            ImageDraw.Draw(mask).polygon([tuple(corner) for corner in corners], fill=255)
+            image.paste(warped, (0, 0), mask)
 
     def send_image(self) -> None:
         buffer = io.BytesIO()

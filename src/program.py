@@ -7,7 +7,9 @@ main loop resumes all of them about 30 times per second. So a program can never 
 closing the generators stops everything at once.
 """
 
+import logging
 import math
+import statistics
 import operator
 import random
 import time
@@ -15,8 +17,10 @@ from gettext import gettext as _
 
 from gi.repository import GLib
 
-from . import vision
+from . import cubes, vision
 from .blocks import COLORS, get_faces, get_notes
+
+log = logging.getLogger(__name__)
 
 TICK_MS = 33
 MAX_STEP_SECONDS = 30       # For steps that wait for the robot.
@@ -32,6 +36,15 @@ TURN_GAIN = 1.5             # mm/s of speed for each degree that is left.
 DRIVE_TOLERANCE = 2.0       # mm
 TURN_TOLERANCE = 2.0        # degrees
 STUCK_SECONDS = 1.5
+# For picking up cubes. Distances are in mm, from the robot's center to the side of the cube.
+DOCK_HEAD = math.radians(-10)
+DOCK_SPEEDS = (50.0, 30.0)  # Driving and turning, in mm/s.
+DOCK_DISTANCE = 28.0        # Where the lift has the cube.
+DOCK_PUSH = 5.0             # Drive a bit further, so that the cube sits against the lift.
+NEAR, FAR = 90.0, 150.0     # He lines up from far, and drives in from near.
+MAX_SIDE_ERROR = 2.5
+MAX_TURN_ERROR = 3.0        # Degrees
+DOCK_TRIES, DOCK_STEPS = 3, 8
 SIGHT_PAUSE = 1.5           # Seconds out of sight before something counts as seen again.
 
 COMPARE = {"EQ": operator.eq, "NEQ": operator.ne, "LT": operator.lt, "LTE": operator.le,
@@ -61,7 +74,7 @@ def uses_animations(state: dict) -> bool:
 def get_wanted_sights(state: dict) -> set[str]:
     """What the camera has to look for in this program."""
     return {block["fields"]["WHAT"] for block in walk(state)
-            if block["type"] in ("robuddy_when_seen", "robuddy_sees", "robuddy_look_at")}
+            if block["type"] in ("robuddy_when_seen", "robuddy_sees", "robuddy_look_at", "robuddy_pick_up")}
 
 
 def is_enabled(block: dict) -> bool:
@@ -223,11 +236,12 @@ class Runner:
         right = (block["fields"]["DIR"] == "right") != (self._number(block, "DEG") < 0)
         yield from self._move(degrees, -1 if right else 1, turn=True)
 
-    def _move(self, target: float, sign: int, turn: bool):
+    def _move(self, target: float, sign: int, turn: bool, speeds=None, tolerance: float = 0.0):
         """Drive or turn until the robot reports that it moved as far as the target."""
         robot = self.robot
-        gain, tolerance = (TURN_GAIN, TURN_TOLERANCE) if turn else (DRIVE_GAIN, DRIVE_TOLERANCE)
-        top_speed = SPEEDS[self._speed][turn]
+        gain = TURN_GAIN if turn else DRIVE_GAIN
+        tolerance = tolerance or (TURN_TOLERANCE if turn else DRIVE_TOLERANCE)
+        top_speed = (speeds or SPEEDS[self._speed])[turn]
         moved = drift = best = 0.0
         last = robot.read()
         progress_time = time.monotonic()
@@ -332,6 +346,119 @@ class Runner:
             if abs(seen.angle) >= 4:
                 yield from self._move(abs(seen.angle), -1 if seen.angle > 0 else 1, turn=True)
 
+    # Cubes
+
+    def _do_robuddy_pick_up(self, block):
+        """Find a cube, drive to it and lift it. Does nothing if that fails several times."""
+        what, robot = block["fields"]["WHAT"], self.robot
+        if robot.carrying:
+            return
+        self.watcher.set_sharp(True)
+        try:
+            for _i in range(DOCK_TRIES):
+                robot.set_head(DOCK_HEAD)
+                robot.move_lift_to(0.0, 0.5)
+                yield from self._wait_for(lambda: robot.read().lift < 0.05, 2.0)
+                if not (yield from self._search(what)):
+                    return
+                if not (yield from self._dock(what)):
+                    continue
+                robot.move_lift_to(1.0, 1.0)
+                yield from self._wait_for(lambda: robot.read().lift > 0.9, 2.5)
+                yield from self._wait(0.3)
+                # If the cube still stands there, the lift missed it.
+                yield from self._move(50.0, -1, turn=False, speeds=DOCK_SPEEDS)
+                side = yield from self._look_at_cube(what)
+                log.info("Cube: %s", f"missed, still {side.forward:.0f} mm away" if side else "lifted")
+                if not side or side.forward > 200:
+                    robot.carrying = True
+                    return
+        finally:
+            self.watcher.set_sharp(False)
+
+    def _do_robuddy_put_down(self, block):
+        robot, carried = self.robot, self.robot.carrying
+        robot.move_lift_to(0.0, 1.0)
+        yield from self._wait_for(lambda: robot.read().lift < 0.05, 2.5)
+        yield from self._wait(0.3)
+        robot.carrying = False
+        if carried:
+            yield from self._move(70.0, -1, turn=False, speeds=DOCK_SPEEDS)
+
+    def _look_at_cube(self, what: str):
+        """Measure a cube in three pictures from after the last movement. Returns None if it is not there."""
+        yield from self._wait_for(lambda: not self.robot.moving, 2.0)
+        since = time.monotonic() + 0.3
+        end = since + 1.5
+        sides = []
+        while len(sides) < 3 and time.monotonic() < end:
+            seen = self.watcher.find(what, since)
+            if seen and seen.side:
+                sides.append(seen.side)
+                since = seen.time + 0.001
+            yield
+        if not sides:
+            return None
+        middle = {name: statistics.median(getattr(side, name) for side in sides)
+                  for name in ("forward", "left", "up", "turn")}
+        return cubes.CubeSide(sides[-1].number, **middle, corners=sides[-1].corners)
+
+    def _search(self, what: str):
+        """Look around until a cube is in sight."""
+        for _i in range(10):
+            if (yield from self._look_at_cube(what)):
+                return True
+            yield from self._move(38.0, 1, turn=True, speeds=DOCK_SPEEDS)
+        return False
+
+    def _dock(self, what: str):
+        """Drive up to a side of a cube, until the lift is below it. Returns whether that worked."""
+        for _i in range(DOCK_STEPS):
+            side = yield from self._look_at_cube(what)
+            if not side:
+                yield from self._move(40.0, -1, turn=False, speeds=DOCK_SPEEDS)
+                return False
+            # Where the side of the cube is on the ground, and in which direction the robot has to look at it.
+            pose = self.robot.read()
+            ahead = side.forward + cubes.camera_position(pose.head)[0]
+            heading = math.radians(pose.heading)
+            x = pose.x + ahead * math.cos(heading) - side.left * math.sin(heading)
+            y = pose.y + ahead * math.sin(heading) + side.left * math.cos(heading)
+            turn = math.radians(side.turn)
+            distance = ahead * math.cos(turn) + side.left * math.sin(turn)
+            sideways = side.left * math.cos(turn) - ahead * math.sin(turn)
+            goal = pose.heading + side.turn
+            log.info("Cube %s: %.0f mm away, %.1f mm to the side, turned by %.1f degrees",
+                     side.number, distance, sideways, side.turn)
+
+            if distance < NEAR + 15 and abs(sideways) < MAX_SIDE_ERROR and abs(side.turn) < MAX_TURN_ERROR:
+                yield from self._turn_to(goal)
+                yield from self._move(distance - DOCK_DISTANCE + DOCK_PUSH, 1, turn=False,
+                                      speeds=(DOCK_SPEEDS[1], DOCK_SPEEDS[1]))
+                return True
+            # Line up at some distance first, as he cannot drive sideways.
+            away = NEAR if NEAR + 15 <= distance < FAR + 25 and abs(side.turn) < 20 else FAR
+            yield from self._drive_to(x - away * math.cos(math.radians(goal)),
+                                      y - away * math.sin(math.radians(goal)))
+            yield from self._turn_to(goal)
+        return False
+
+    def _turn_to(self, heading: float):
+        turn = math.remainder(heading - self.robot.read().heading, 360)
+        if abs(turn) > 1:
+            yield from self._move(abs(turn), 1 if turn > 0 else -1, turn=True, speeds=DOCK_SPEEDS, tolerance=1.0)
+
+    def _drive_to(self, x: float, y: float):
+        """Drive to a point, forward or backward, whichever needs less turning."""
+        pose = self.robot.read()
+        distance = math.hypot(x - pose.x, y - pose.y)
+        if distance < 4:
+            return
+        direction = math.degrees(math.atan2(y - pose.y, x - pose.x))
+        backward = abs(math.remainder(direction - pose.heading, 360)) > 90
+        yield from self._turn_to(direction + 180 if backward else direction)
+        yield from self._move(distance, -1 if backward else 1, turn=False, speeds=DOCK_SPEEDS)
+
     def _get_robuddy_sees(self, block):
         return self.watcher.find(block["fields"]["WHAT"]) is not None
 
@@ -432,4 +559,4 @@ class Runner:
     def _get_robuddy_sense(self, block):
         readings = self.robot.read()
         return {"edge": readings.cliff, "picked_up": readings.picked_up,
-                "charger": readings.on_charger}[block["fields"]["WHAT"]]
+                "charger": readings.on_charger, "carrying": self.robot.carrying}[block["fields"]["WHAT"]]

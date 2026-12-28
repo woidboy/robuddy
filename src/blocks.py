@@ -109,6 +109,8 @@ def get_block_definitions() -> list[dict]:
 
     seen = [(_("a face"), "face"), (_("something red"), "red"), (_("something yellow"), "yellow"),
             (_("something green"), "green"), (_("something blue"), "blue")]
+    cube_kinds = [(_("a cube"), "cube"), (_("cube 1"), "cube1"), (_("cube 2"), "cube2"), (_("cube 3"), "cube3")]
+    seen += cube_kinds
     movement = [(_("something that moves"), "movement")]
     cubes = [(_("any cube"), "any"), (_("cube 1"), "1"), (_("cube 2"), "2"), (_("cube 3"), "3")]
     all_cubes = [(_("all cubes"), "any")] + cubes[1:]
@@ -131,6 +133,10 @@ def get_block_definitions() -> list[dict]:
             (_("up"), "up"), (_("to the middle"), "middle"), (_("down"), "down")])),
         statement("head", BLUE, _("look %1"), menu("POS", [
             (_("up"), "up"), (_("ahead"), "ahead"), (_("down"), "down")])),
+
+        statement("pick_up", BLUE, _("pick up %1"), menu("WHAT", cube_kinds),
+                  tooltip=_("Looks for the cube, drives to it and lifts it")),
+        statement("put_down", BLUE, _("put the cube down")),
 
         statement("face", PURPLE, _("show face %1"), menu("FACE", get_faces())),
         statement("text", PURPLE, _("write %1"), value("TEXT", None)),
@@ -157,7 +163,7 @@ def get_block_definitions() -> list[dict]:
 
         {"type": "robuddy_sense", "message0": _("Cozmo is %1"), "output": "Boolean", "colour": GREEN,
          "args0": [menu("WHAT", [(_("at an edge"), "edge"), (_("in the air"), "picked_up"),
-                                 (_("on the charger"), "charger")])]},
+                                 (_("on the charger"), "charger"), (_("carrying a cube"), "carrying")])]},
     ]
 
 
@@ -187,7 +193,8 @@ def get_toolbox() -> dict:
         category(_("Start"), RED, block("robuddy_start"), block("robuddy_when_tapped"),
                  block("robuddy_when_seen")),
         category(_("Move"), BLUE, block("robuddy_drive", CM=number(10)), block("robuddy_turn", DEG=number(90)),
-                 block("robuddy_speed"), block("robuddy_lift"), block("robuddy_head")),
+                 block("robuddy_speed"), block("robuddy_lift"), block("robuddy_head"),
+                 block("robuddy_pick_up"), block("robuddy_put_down")),
         category(_("Show"), PURPLE, block("robuddy_face"), block("robuddy_text", TEXT=text),
                  block("robuddy_backpack"), block("robuddy_cube_light")),
         category(_("Animations"), ORANGE, block("robuddy_act"), block("robuddy_animation")),

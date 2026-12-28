@@ -14,8 +14,8 @@ libadwaita and [PyCozmo](https://github.com/zayfod/pycozmo), so it needs no Anki
 - **Play**: sound files, and Cozmo's original animations with their sounds
 - **Lights**: backpack and cubes
 - **Code**: build programs from blocks, for kids and everyone else, with [Blockly](https://www.blockly.com).
-  Programs can react to cubes, and to faces, colors and movement in the camera picture. Pictures never
-  leave the device.
+  Programs can react to cubes, faces, colors and movement in the camera picture, and Cozmo can find a cube,
+  pick it up and put it down. Pictures never leave the device.
 
 In English and German. The app follows the language of the system, or choose one in the main menu.
 
@@ -88,6 +88,7 @@ If the connection fails although the Wi-Fi works, check for a VPN or a firewall 
 | `src/code_page.py`, `src/editor/` | The block editor: a web view with Blockly, which works offline |
 | `src/blocks.py`, `src/examples.py` | The blocks and the example programs |
 | `src/program.py` | Runs block programs. Has the speeds and tolerances for exact driving. |
+| `src/cubes.py` | Finds the cubes and measures where they are, from the frames on their sides. `data/cubes` has the symbols. |
 | `src/vision.py` | Finds faces, colors and movement in the camera picture, with OpenCV |
 | `po/` | Translations. `po/de.po` is the German one. |
 | `src/joystick.py` | The stick widget |

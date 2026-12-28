@@ -41,6 +41,7 @@ install_data(
   'blocks.py',
   'code_page.py',
   'connect_page.py',
+  'cubes.py',
   'drive_page.py',
   'examples.py',
   'faces_page.py',

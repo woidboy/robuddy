@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Finds faces, colors and movement in Cozmo's camera picture. Everything happens on this device."""
+"""Finds cubes, faces, colors and movement in Cozmo's camera picture. Everything happens on this device."""
 
 import importlib.util
 import logging
@@ -11,6 +11,8 @@ from pathlib import Path
 import numpy as np
 from gi.repository import GLib
 
+from .cubes import FOCAL_LENGTH, CubeFinder, CubeSide
+
 log = logging.getLogger(__name__)
 
 MODEL = "face_detection_yunet_2026may.onnx"
@@ -21,6 +23,7 @@ HUES = {"red": ((0, 8), (171, 180)), "yellow": ((20, 34),), "green": ((40, 88),)
 MIN_SATURATION, MIN_BRIGHTNESS = 110, 50
 MIN_COLOR_AREA = 0.012      # Of the whole picture.
 MIN_MOVEMENT_AREA = 0.015
+CUBES = {"cube": None, "cube1": 1, "cube2": 2, "cube3": 3}
 KEEP_SECONDS = 0.7          # How long something counts as seen after the last picture with it.
 SETTLE_SECONDS = 0.5        # After the robot moved, everything in the picture seems to move.
 
@@ -32,6 +35,7 @@ class Detection:
     box: tuple[int, int, int, int]      # Left, top, right and bottom in pixels.
     time: float = 0.0
     count: int = 1  # In how many pictures in a row.
+    side: CubeSide | None = None        # For cubes.
 
     @property
     def angle(self) -> float:
@@ -61,8 +65,10 @@ class Detector:
             cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
         self._faces = None
         self._previous = None
+        self._cubes = None
 
-    def detect(self, image, kinds, moving: bool = False) -> dict[str, Detection]:
+    def detect(self, image, kinds, moving: bool = False, head: float = 0.0,
+               focal: float = FOCAL_LENGTH) -> dict[str, Detection]:
         cv2 = self.cv2
         rgb = np.asarray(image.convert("RGB"))
         height, width = rgb.shape[:2]
@@ -78,6 +84,18 @@ class Detector:
             faces = self._faces.detect(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))[1]
             if faces is not None and len(faces):
                 add("face", *max(faces, key=lambda face: face[2] * face[3])[:4])
+        if any(kind in CUBES for kind in kinds):
+            self._cubes = self._cubes or CubeFinder(cv2)
+            sides = self._cubes.find(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), head, focal)
+            # The nearest first. Of two sides of a cube, the one that faces the robot more.
+            sides.sort(key=lambda side: side.forward + abs(side.turn))
+            for kind in kinds:
+                if kind in CUBES:
+                    side = next((s for s in sides if CUBES[kind] in (None, s.number)), None)
+                    if side:
+                        low, high = side.corners.min(axis=0), side.corners.max(axis=0)
+                        add(kind, *low, *(high - low))
+                        found[kind].side = side
         if any(kind in HUES for kind in kinds):
             hsv = cv2.cvtColor(cv2.GaussianBlur(rgb, (5, 5), 0), cv2.COLOR_RGB2HSV)
             for kind in kinds:
@@ -123,7 +141,7 @@ class Watcher:
         self._kinds = frozenset(kinds)
         if self._kinds:
             self._worker = self._worker or ThreadPoolExecutor(1, thread_name_prefix="vision")
-            self.robot.set_camera(True, color=True, user="vision")
+            self._set_camera()
 
     def stop(self) -> None:
         self._generation += 1
@@ -131,6 +149,16 @@ class Watcher:
         if self._kinds:
             self._kinds = frozenset()
             self.robot.set_camera(False, user="vision")
+
+    def _set_camera(self, sharp: bool = False) -> None:
+        # Color pictures have only half of the pixels from side to side.
+        color = not sharp and any(kind in HUES for kind in self._kinds)
+        self.robot.set_camera(True, color=color, user="vision")
+
+    def set_sharp(self, sharp: bool) -> None:
+        """Prefer sharp pictures to colors for a while."""
+        if self._kinds:
+            self._set_camera(sharp)
 
     def find(self, kind: str, since: float = 0.0) -> Detection | None:
         """Get something that is in the picture now. Two pictures in a row must show it."""
@@ -146,13 +174,14 @@ class Watcher:
         if not self._kinds or self._busy:
             return      # Skip pictures while the last one is not done.
         self._busy = True
+        head, focal = self.robot.read().head, self.robot.focal_length
         kinds, generation, moving = self._kinds, self._generation, now - self._moved < SETTLE_SECONDS
 
         def work():
             found = {}
             try:
                 self._detector = self._detector or Detector()
-                found = self._detector.detect(image, kinds, moving)
+                found = self._detector.detect(image, kinds, moving, head, focal)
             except Exception:
                 log.exception("Could not look at the picture")
             GLib.idle_add(self._finish, image, found, now, generation)

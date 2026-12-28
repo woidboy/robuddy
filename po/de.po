@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: robuddy\n"
 "Report-Msgid-Bugs-To: https://github.com/woidboy/robuddy/issues\n"
-"POT-Creation-Date: 2026-12-26 23:06+0100\n"
+"POT-Creation-Date: 2026-12-27 16:38+0100\n"
 "PO-Revision-Date: 2026-12-26 22:00+0000\n"
 "Last-Translator: woidboy\n"
 "Language-Team: German\n"
@@ -88,59 +88,63 @@ msgid "All controls fit on a phone"
 msgstr "Alles passt auch auf ein Handy"
 
 #: data/robuddy.metainfo.xml.in:66
+msgid "Cozmo recognizes his cubes with the camera, and can pick them up and put them down"
+msgstr "Cozmo erkennt seine Würfel mit der Kamera und kann sie hochheben und absetzen"
+
+#: data/robuddy.metainfo.xml.in:73
 msgid "Now also in German"
 msgstr "Jetzt auch auf Deutsch"
 
-#: data/robuddy.metainfo.xml.in:67
+#: data/robuddy.metainfo.xml.in:74
 msgid "Camera blocks: react to faces, colors and movement"
 msgstr "Kamera-Blöcke: auf Gesichter, Farben und Bewegung reagieren"
 
-#: data/robuddy.metainfo.xml.in:68
+#: data/robuddy.metainfo.xml.in:75
 msgid "Animations have their own group, with all of Cozmo’s animations to choose from"
 msgstr "Animationen haben eine eigene Gruppe, in der alle Animationen von Cozmo zur Wahl stehen"
 
-#: data/robuddy.metainfo.xml.in:75
+#: data/robuddy.metainfo.xml.in:82
 msgid "New Code page: build programs from colorful blocks, made for kids and everyone else"
 msgstr "Neue Seite „Code“: Programme aus bunten Blöcken bauen, für Kinder und alle anderen"
 
-#: data/robuddy.metainfo.xml.in:76
+#: data/robuddy.metainfo.xml.in:83
 msgid "Blocks for exact driving and turning, faces, lights, animations, notes, loops and more"
 msgstr ""
 "Blöcke für genaues Fahren und Drehen, Gesichter, Lichter, Animationen, Töne, Schleifen und mehr"
 
-#: data/robuddy.metainfo.xml.in:77
+#: data/robuddy.metainfo.xml.in:84
 msgid "Programs can start when a cube is tapped"
 msgstr "Programme können starten, wenn ein Würfel angetippt wird"
 
-#: data/robuddy.metainfo.xml.in:78
+#: data/robuddy.metainfo.xml.in:85
 msgid "Five example programs"
 msgstr "Fünf Beispielprogramme"
 
-#: data/robuddy.metainfo.xml.in:84
+#: data/robuddy.metainfo.xml.in:91
 msgid "First release."
 msgstr "Erste Veröffentlichung."
 
-#: data/robuddy.metainfo.xml.in:86
+#: data/robuddy.metainfo.xml.in:93
 msgid "Drive with a touch stick, the mouse or the keyboard, with a live camera picture"
 msgstr "Mit dem Finger, der Maus oder der Tastatur fahren, mit Live-Kamerabild"
 
-#: data/robuddy.metainfo.xml.in:87
+#: data/robuddy.metainfo.xml.in:94
 msgid "Move the head and the lift, and save photos"
 msgstr "Kopf und Lift bewegen und Fotos speichern"
 
-#: data/robuddy.metainfo.xml.in:88
+#: data/robuddy.metainfo.xml.in:95
 msgid "24 faces, and any text on the display"
 msgstr "24 Gesichter und beliebiger Text auf dem Display"
 
-#: data/robuddy.metainfo.xml.in:89
+#: data/robuddy.metainfo.xml.in:96
 msgid "Play sound files and Cozmo’s original animations"
 msgstr "Klangdateien und Cozmos Original-Animationen abspielen"
 
-#: data/robuddy.metainfo.xml.in:90
+#: data/robuddy.metainfo.xml.in:97
 msgid "Colors and effects for the lights of the backpack and the cubes"
 msgstr "Farben und Effekte für die Lichter von Rucksack und Würfeln"
 
-#: data/robuddy.metainfo.xml.in:91
+#: data/robuddy.metainfo.xml.in:98
 msgid "A simulated robot to try the app without a Cozmo"
 msgstr "Ein simulierter Roboter, um die App ohne Cozmo auszuprobieren"
 
@@ -434,256 +438,276 @@ msgid "something blue"
 msgstr "etwas Blaues"
 
 #: src/blocks.py:112
-msgid "something that moves"
-msgstr "etwas, das sich bewegt"
+msgid "a cube"
+msgstr "einen Würfel"
 
-#: src/blocks.py:113
-msgid "any cube"
-msgstr "irgendein Würfel"
-
-#: src/blocks.py:113
+#: src/blocks.py:112 src/blocks.py:115
 msgid "cube 1"
 msgstr "Würfel 1"
 
-#: src/blocks.py:113
+#: src/blocks.py:112 src/blocks.py:115
 msgid "cube 2"
 msgstr "Würfel 2"
 
-#: src/blocks.py:113
+#: src/blocks.py:112 src/blocks.py:115
 msgid "cube 3"
 msgstr "Würfel 3"
 
 #: src/blocks.py:114
+msgid "something that moves"
+msgstr "etwas, das sich bewegt"
+
+#: src/blocks.py:115
+msgid "any cube"
+msgstr "irgendein Würfel"
+
+#: src/blocks.py:116
 msgid "all cubes"
 msgstr "alle Würfel"
 
 #. Translators: %1, %2 and so on are the menus and holes of a block.
-#: src/blocks.py:117
+#: src/blocks.py:119
 msgid "when program starts"
 msgstr "wenn das Programm startet"
 
-#: src/blocks.py:117
+#: src/blocks.py:119
 msgid "Runs the blocks below when you press Run"
 msgstr "Führt die Blöcke darunter aus, wenn du auf „Los!“ drückst"
 
-#: src/blocks.py:118
+#: src/blocks.py:120
 msgid "when %1 is tapped"
 msgstr "wenn %1 angetippt wird"
 
-#: src/blocks.py:119
+#: src/blocks.py:121
 msgid "Runs the blocks below each time you tap the cube"
 msgstr "Führt die Blöcke darunter jedes Mal aus, wenn du den Würfel antippst"
 
-#: src/blocks.py:121
+#: src/blocks.py:123
 msgid "when Cozmo sees %1"
 msgstr "wenn Cozmo %1 sieht"
 
-#: src/blocks.py:122
+#: src/blocks.py:124
 msgid "Runs the blocks below each time this comes into the camera picture"
 msgstr "Führt die Blöcke darunter jedes Mal aus, wenn das ins Kamerabild kommt"
 
-#: src/blocks.py:124
+#: src/blocks.py:126
 msgid "drive %1 %2 cm"
 msgstr "fahre %1 %2 cm"
 
-#: src/blocks.py:125
+#: src/blocks.py:127
 msgid "forward"
 msgstr "vorwärts"
 
-#: src/blocks.py:125
+#: src/blocks.py:127
 msgid "backward"
 msgstr "rückwärts"
 
-#: src/blocks.py:126
+#: src/blocks.py:128
 msgid "turn %1 %2 degrees"
 msgstr "drehe dich %1 %2 Grad"
 
-#: src/blocks.py:127
+#: src/blocks.py:129
 msgid "left"
 msgstr "nach links"
 
-#: src/blocks.py:127
+#: src/blocks.py:129
 msgid "right"
 msgstr "nach rechts"
 
-#: src/blocks.py:128
+#: src/blocks.py:130
 msgid "set speed to %1"
 msgstr "fahre ab jetzt %1"
 
-#: src/blocks.py:129
+#: src/blocks.py:131
 msgid "slow"
 msgstr "langsam"
 
-#: src/blocks.py:129
+#: src/blocks.py:131
 msgid "normal"
 msgstr "normal"
 
-#: src/blocks.py:129
+#: src/blocks.py:131
 msgid "fast"
 msgstr "schnell"
 
-#: src/blocks.py:130
+#: src/blocks.py:132
 msgid "move lift %1"
 msgstr "bewege den Lift %1"
 
-#: src/blocks.py:131 src/blocks.py:133
+#: src/blocks.py:133 src/blocks.py:135
 msgid "up"
 msgstr "nach oben"
 
-#: src/blocks.py:131
+#: src/blocks.py:133
 msgid "to the middle"
 msgstr "in die Mitte"
 
-#: src/blocks.py:131 src/blocks.py:133
+#: src/blocks.py:133 src/blocks.py:135
 msgid "down"
 msgstr "nach unten"
 
-#: src/blocks.py:132
+#: src/blocks.py:134
 msgid "look %1"
 msgstr "schaue %1"
 
-#: src/blocks.py:133
+#: src/blocks.py:135
 msgid "ahead"
 msgstr "geradeaus"
 
-#: src/blocks.py:135
+#: src/blocks.py:137
+msgid "pick up %1"
+msgstr "hebe %1 hoch"
+
+#: src/blocks.py:138
+msgid "Looks for the cube, drives to it and lifts it"
+msgstr "Sucht den Würfel, fährt hin und hebt ihn hoch"
+
+#: src/blocks.py:139
+msgid "put the cube down"
+msgstr "setze den Würfel ab"
+
+#: src/blocks.py:141
 msgid "show face %1"
 msgstr "zeige Gesicht %1"
 
-#: src/blocks.py:136
+#: src/blocks.py:142
 msgid "write %1"
 msgstr "schreibe %1"
 
-#: src/blocks.py:137
+#: src/blocks.py:143
 msgid "make backpack %1 %2"
 msgstr "Rucksack: %1 %2"
 
-#: src/blocks.py:138
+#: src/blocks.py:144
 msgid "steady"
 msgstr "leuchtend"
 
-#: src/blocks.py:138
+#: src/blocks.py:144
 msgid "blinking"
 msgstr "blinkend"
 
-#: src/blocks.py:138
+#: src/blocks.py:144
 msgid "pulsing"
 msgstr "pulsierend"
 
-#: src/blocks.py:139
+#: src/blocks.py:145
 msgid "make %1 %2"
 msgstr "Licht für %1: %2"
 
-#: src/blocks.py:141
+#: src/blocks.py:147
 msgid "animation: %1"
 msgstr "Animation: %1"
 
-#: src/blocks.py:142
+#: src/blocks.py:148
 msgid "other animation: %1"
 msgstr "andere Animation: %1"
 
-#: src/blocks.py:144
+#: src/blocks.py:150
 msgid "Tap the name to choose from all of Cozmo’s animations"
 msgstr "Tippe auf den Namen, um aus allen Animationen von Cozmo zu wählen"
 
-#: src/blocks.py:145
+#: src/blocks.py:151
 msgid "play note %1 %2"
 msgstr "spiele Ton %1 %2"
 
-#: src/blocks.py:146
+#: src/blocks.py:152
 msgid "short"
 msgstr "kurz"
 
-#: src/blocks.py:146
+#: src/blocks.py:152
 msgid "medium"
 msgstr "mittel"
 
-#: src/blocks.py:146
+#: src/blocks.py:152
 msgid "long"
 msgstr "lang"
 
-#: src/blocks.py:148
+#: src/blocks.py:154
 msgid "wait %1 seconds"
 msgstr "warte %1 Sekunden"
 
-#: src/blocks.py:149
+#: src/blocks.py:155
 msgid "wait until %1"
 msgstr "warte, bis %1"
 
-#: src/blocks.py:150
+#: src/blocks.py:156
 msgid "repeat forever"
 msgstr "wiederhole für immer"
 
-#: src/blocks.py:153
+#: src/blocks.py:159
 msgid "turn towards %1"
 msgstr "schaue %1 an"
 
-#: src/blocks.py:154
+#: src/blocks.py:160
 msgid "Turns until this is in the middle of the camera picture"
 msgstr "Dreht sich, bis das in der Mitte des Kamerabilds ist"
 
-#: src/blocks.py:155
+#: src/blocks.py:161
 msgid "Cozmo sees %1"
 msgstr "Cozmo sieht %1"
 
-#: src/blocks.py:158
+#: src/blocks.py:164
 msgid "Cozmo is %1"
 msgstr "Cozmo ist %1"
 
-#: src/blocks.py:159
+#: src/blocks.py:165
 msgid "at an edge"
 msgstr "an einer Kante"
 
-#: src/blocks.py:159
+#: src/blocks.py:165
 msgid "in the air"
 msgstr "in der Luft"
 
-#: src/blocks.py:160
+#: src/blocks.py:166
 msgid "on the charger"
 msgstr "auf der Ladestation"
 
+#: src/blocks.py:166
+msgid "carrying a cube"
+msgstr "mit einem Würfel beladen"
+
 #. Translators: Keep %1 and %2.
-#: src/blocks.py:168
+#: src/blocks.py:174
 msgid "random number %1 to %2"
 msgstr "Zufallszahl von %1 bis %2"
 
-#: src/blocks.py:185
+#: src/blocks.py:191
 msgid "Hello!"
 msgstr "Hallo!"
 
-#: src/blocks.py:187
+#: src/blocks.py:193
 msgid "Start"
 msgstr "Start"
 
-#: src/blocks.py:189
+#: src/blocks.py:195
 msgid "Move"
 msgstr "Bewegen"
 
-#: src/blocks.py:191
+#: src/blocks.py:198
 msgid "Show"
 msgstr "Zeigen"
 
-#: src/blocks.py:193
+#: src/blocks.py:200
 msgid "Animations"
 msgstr "Animationen"
 
-#: src/blocks.py:194
+#: src/blocks.py:201
 msgid "Music"
 msgstr "Musik"
 
-#: src/blocks.py:196
+#: src/blocks.py:203
 msgid "Camera"
 msgstr "Kamera"
 
-#: src/blocks.py:197
+#: src/blocks.py:204
 msgid "Control"
 msgstr "Ablauf"
 
-#: src/blocks.py:200
+#: src/blocks.py:207
 msgid "Values"
 msgstr "Werte"
 
-#: src/blocks.py:204
+#: src/blocks.py:211
 msgid "Variables"
 msgstr "Variablen"
 
@@ -942,6 +966,10 @@ msgid "Find Something Red"
 msgstr "Etwas Rotes finden"
 
 #: src/examples.py:112
+msgid "Fetch a Cube"
+msgstr "Einen Würfel holen"
+
+#: src/examples.py:126
 msgid "Do Not Lift Me"
 msgstr "Heb mich nicht hoch"
 
@@ -1068,31 +1096,31 @@ msgstr "Klangdatei abspielen"
 msgid "Could not play this file"
 msgstr "Diese Datei konnte nicht abgespielt werden"
 
-#: src/program.py:82
+#: src/program.py:92
 msgid "yes"
 msgstr "ja"
 
-#: src/program.py:82
+#: src/program.py:92
 msgid "no"
 msgstr "nein"
 
-#: src/program.py:113
+#: src/program.py:123
 msgid "Begin with a block from “Start”"
 msgstr "Beginne mit einem Block aus „Start“"
 
-#: src/program.py:117
+#: src/program.py:127
 msgid "The camera blocks need OpenCV, which is not installed"
 msgstr "Die Kamera-Blöcke benötigen OpenCV, das nicht installiert ist"
 
-#: src/program.py:199
+#: src/program.py:209
 msgid "This program needs a newer version of Robuddy"
 msgstr "Dieses Programm benötigt eine neuere Version von Robuddy"
 
-#: src/program.py:410
+#: src/program.py:531
 msgid "Cannot divide by zero"
 msgstr "Durch null kann man nicht teilen"
 
-#: src/program.py:412
+#: src/program.py:533
 msgid "This number is too big"
 msgstr "Diese Zahl ist zu groß"
 

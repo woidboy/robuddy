@@ -76,7 +76,7 @@ def test_camera_is_shared(robot):  # noqa: F811
     robot.set_camera(True, color=False)
     spin(lambda: sim.camera)
     watcher = Watcher(robot)
-    watcher.start({"face"})
+    watcher.start({"red"})
     spin(lambda: sim.color)
     robot.set_camera(False)             # The Drive page is left.
     wait(0.3)

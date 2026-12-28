@@ -22,6 +22,8 @@ import soundfile
 from PIL import Image
 from pycozmo import event, protocol_encoder as proto
 
+from .cubes import FOCAL_LENGTH
+
 log = logging.getLogger(__name__)
 
 MIN_HEAD = pycozmo.MIN_HEAD_ANGLE.radians
@@ -153,6 +155,7 @@ class Robot(GObject.Object):
         self.stop_at_edges = True
         self.max_speed = 120.0
         self.animating = False
+        self.carrying = False
         self._camera_users: dict[str, bool] = {}
         self._camera = (False, False)
         self._cli: pycozmo.Client | None = None
@@ -249,6 +252,7 @@ class Robot(GObject.Object):
         cli = self._cli
         self._reset_motion()
         self.animating = False
+        self.carrying = False
         self._camera_users = {}
         self._camera = (False, False)
         self.telemetry = Telemetry()
@@ -443,6 +447,14 @@ class Robot(GObject.Object):
 
     def set_lift(self, ratio: float) -> None:
         self._lift_target = min(1.0, max(0.0, ratio))
+        if ratio < 0.3:
+            self.carrying = False
+
+    def move_lift_to(self, ratio: float, seconds: float) -> None:
+        """Move the lift gently, for cubes."""
+        if self._cli:
+            self._lift_target = None
+            self._cli.set_lift_height(MIN_LIFT + ratio * (MAX_LIFT - MIN_LIFT), duration=seconds)
 
     def set_head(self, radians: float) -> None:
         self._head_target = min(MAX_HEAD, max(MIN_HEAD, radians))
@@ -486,6 +498,13 @@ class Robot(GObject.Object):
             self._cli.enable_stop_on_cliff(enabled)
 
     # Camera
+
+    @property
+    def focal_length(self) -> float:
+        """The focal length of this robot's camera in pixels. Each was measured in the factory."""
+        config = self._cli.camera_config if self._cli else None
+        length = config.focal_length.x if config else 0.0
+        return length if 230 < length < 350 else FOCAL_LENGTH
 
     def set_camera(self, enabled: bool, color: bool = False, user: str = "drive") -> None:
         """Say whether one part of the app needs the camera. It runs while any part does."""

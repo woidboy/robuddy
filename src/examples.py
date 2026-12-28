@@ -109,6 +109,20 @@ def get_examples() -> list[tuple[str, dict]]:
                 ]}),
             ]}),
         ])),
+        (_("Fetch a Cube"), _build([
+            start,
+            _b("pick_up", WHAT="cube"),
+            _builtin("controls_ifelse", {"IF0": [_b("sense", WHAT="carrying")], "DO0": [
+                _b("face", FACE="Happiness"),
+                _b("note", NOTE="c5", LENGTH="0.25"),
+                _b("note", NOTE="g5", LENGTH="0.5"),
+                _b("turn", {"DEG": 180}, DIR="left"),
+                _b("drive", {"CM": 10}, DIR="forward"),
+                _b("put_down"),
+            ], "ELSE": [
+                _b("face", FACE="Sadness"),
+            ]}),
+        ])),
         (_("Do Not Lift Me"), _build([
             start,
             _b("forever", {"DO": [
