@@ -33,6 +33,7 @@ MIN_LIFT = pycozmo.MIN_LIFT_HEIGHT.mm
 MAX_LIFT = pycozmo.MAX_LIFT_HEIGHT.mm
 
 TICK_MS = 50            # Motion commands go out at 20 Hz at most.
+WHEELS_INTERVAL = 0.12      # Seconds between two wheel commands.
 TELEMETRY_TICKS = 4     # The UI gets new readings at 5 Hz. The robot sends 30 per second.
 CONNECT_ATTEMPTS = 3
 CONNECT_TIMEOUT = 4.0
@@ -439,7 +440,8 @@ class Robot(GObject.Object):
 
     def _reset_motion(self) -> None:
         self._stick = (0.0, 0.0)
-        self._wheels = (0.0, 0.0)
+        self._wheels = self._wanted_wheels = (0.0, 0.0)
+        self._wheels_time = 0.0
         self._motion_dirty = False
         self._lift_target: float | None = None
         self._head_target: float | None = None
@@ -462,9 +464,8 @@ class Robot(GObject.Object):
                 x = y = 0.0
                 self._motion_dirty = self._stick != (0.0, 0.0)
             wheels = mix_wheels(x, y, self.max_speed)
-            if wheels != self._wheels:
-                self._wheels = wheels
-                cli.drive_wheels(*wheels)
+            self._wanted_wheels = wheels
+        self._send_wheels()
         if self._lift_target is not None:
             cli.set_lift_height(MIN_LIFT + self._lift_target * (MAX_LIFT - MIN_LIFT))
             self._lift_target = None
@@ -478,10 +479,25 @@ class Robot(GObject.Object):
             return False
         allowed = not (self.stop_at_edges and self._at_edge() and left + right >= 0 and (left or right))
         wheels = (left, right) if allowed else (0.0, 0.0)
-        if wheels != self._wheels:
-            self._wheels = wheels
-            self._cli.drive_wheels(*wheels)
+        self._wanted_wheels = wheels
+        self._send_wheels()
         return allowed
+
+    def _send_wheels(self) -> None:
+        """Send the newest wheel speeds, but not too often.
+
+        The robot works off commands one after another. When they come in faster than that, they pile up, and
+        it steers with commands that are more than a second old.
+        """
+        left, right = self._wanted_wheels
+        wheels = (float(round(left)), float(round(right)))
+        if wheels == self._wheels:
+            return
+        now = time.monotonic()
+        if any(wheels) and any(self._wheels) and now - self._wheels_time < WHEELS_INTERVAL:
+            return      # The next tick sends it.
+        self._wheels, self._wheels_time = wheels, now
+        self._cli.drive_wheels(*wheels)
 
     def set_lift(self, ratio: float) -> None:
         self._lift_target = min(1.0, max(0.0, ratio))

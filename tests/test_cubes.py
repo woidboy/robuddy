@@ -73,6 +73,19 @@ def test_late_pictures(robot):  # noqa: F811
     assert sim.carried == KEYS[1]
 
 
+def test_slow_robot(robot):  # noqa: F811
+    """The robot works off wheel commands slowly, so they must not pile up."""
+    sim = robot._simulator
+    clear(sim, 2, 3)
+    sim.command_rate = 10
+    sim.cubes[KEYS[1]] = [240, -80, math.radians(-42)]
+    done, waiting = [], []
+    Runner(robot, on_finished=done.append).start(_build([_b("start"), _b("pick_up", WHAT="cube")]))
+    spin(lambda: waiting.append(len(sim.commands)) or done, 60)
+    assert sim.carried == KEYS[1]
+    assert max(waiting) < 5
+
+
 def test_gives_up_without_a_cube(robot):  # noqa: F811
     clear(robot._simulator, 1, 2, 3)
     done = []

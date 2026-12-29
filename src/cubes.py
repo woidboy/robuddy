@@ -92,7 +92,7 @@ def _locate(corners: np.ndarray, head: float, focal: float):
 class CubeTrack:
     """Where one side of a cube is on the ground, from many pictures while the robot moves."""
 
-    PICTURES = 6
+    PICTURES = 4
 
     def __init__(self) -> None:
         self._places: list[tuple[float, float, float]] = []

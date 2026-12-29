@@ -23,6 +23,7 @@ from .cubes import CUBE_SIZE, FRAME_SIZE, camera_position, find_images, project,
 TABLE = 600.0           # Half the width of the table, in mm.
 CHARGER = 90.0          # The robot starts on the charger and leaves it after this distance.
 CHUNK = 1000
+COMMAND_RATE = 15       # Wheel commands per second that the robot works off. The others wait.
 PICTURE_DELAY = 0.25     # Pictures arrive late, as from the real robot over Wi-Fi.
 FOCAL = 290.0
 BALL = (520.0, 15.0, 80.0)               # Position and size of a red ball.
@@ -96,6 +97,9 @@ class Simulator(threading.Thread):
                       for number, (key, cube) in enumerate(CUBES.items(), 1) for mirrored in (False, True)}
         self.wheels = [0.0, 0.0]
         self.target_wheels = [0.0, 0.0]
+        self.command_rate = COMMAND_RATE
+        self.commands: list[list[float]] = []       # For the wheels.
+        self.next_command = 0.0
         self.head = self.target_head = 0.0
         self.lift = self.target_lift = pycozmo.MIN_LIFT_HEIGHT.mm
         self.head_speed = self.lift_speed = 0.0
@@ -178,9 +182,10 @@ class Simulator(threading.Thread):
             self.send(proto.ObjectAvailable(factory_id=factory_id, object_type=kind, rssi=-50))
 
     def on_drive(self, conn, pkt) -> None:
-        self.target_wheels = [pkt.lwheel_speed_mmps, pkt.rwheel_speed_mmps]
+        self.commands.append([pkt.lwheel_speed_mmps, pkt.rwheel_speed_mmps])
 
     def on_stop(self, conn, pkt) -> None:
+        self.commands.clear()
         self.target_wheels = [0.0, 0.0]
         self.head_speed = self.lift_speed = 0.0
         self.target_head, self.target_lift = self.head, self.lift
@@ -223,6 +228,10 @@ class Simulator(threading.Thread):
         return target if abs(target - value) <= step else value + math.copysign(step, target - value)
 
     def step(self, dt: float) -> None:
+        self.next_command = max(0.0, self.next_command - dt)
+        if self.commands and self.next_command < dt / 2:
+            self.target_wheels = self.commands.pop(0)
+            self.next_command += 1 / self.command_rate
         for i in range(2):
             self.wheels[i] = self.approach(self.wheels[i], self.target_wheels[i], 900 * dt)
         left, right = self.wheels
