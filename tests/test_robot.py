@@ -88,10 +88,11 @@ def test_lift_and_head(robot):
 
 def test_stop_everything(robot):
     robot.drive(0, 1)
-    wait(0.3)
+    spin(lambda: any(robot._simulator.wheels))
     robot.stop_everything()
-    spin(lambda: robot._simulator.wheels == [0, 0])
-    assert sent(robot, proto.StopAllMotors)
+    spin(lambda: sent(robot, proto.StopAllMotors))
+    wait(0.6)
+    assert robot._simulator.wheels == [0, 0]
 
 
 def test_leave_charger(robot):

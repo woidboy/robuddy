@@ -12,6 +12,7 @@ import math
 import operator
 import random
 import time
+from collections import deque
 from gettext import gettext as _
 
 from gi.repository import GLib
@@ -32,11 +33,13 @@ SPEEDS = {"slow": (40.0, 35.0), "normal": (90.0, 60.0), "fast": (160.0, 90.0)}
 MIN_SPEED = 20.0
 DRIVE_GAIN = 2.5            # mm/s of speed for each mm that is left.
 TURN_GAIN = 1.5             # mm/s of speed for each degree that is left.
-DRIVE_TOLERANCE = 2.0       # mm
-TURN_TOLERANCE = 2.0        # degrees
 STUCK_SECONDS = 1.5
 STILL_SECONDS = 0.35        # Without movement, until the robot has really stopped.
-EXACT = {False: 3.0, True: 2.0}     # Do not correct less than this, in mm and in degrees.
+EXACT = {False: 5.0, True: 3.0}     # Correct only more than this, in mm and in degrees.
+MIN_ORDER = 4.0             # mm or degrees. The robot ignores very small ones.
+MAX_TURN_ORDER = 170.0      # Degrees. Beyond half a turn, the robot could take the short way.
+ORDER_SECONDS = 1.5         # The robot must have begun by then.
+WHEEL_EFFECT = {False: 1.0, True: 1.27}     # Usual mm and degrees for each mm of the wheels.
 # For picking up cubes. Distances are in mm, from the robot's center to the side of the cube.
 DOCK_HEAD = math.radians(-10)
 DOCK_SPEEDS = (35.0, 25.0)  # Driving and turning, in mm/s.
@@ -102,6 +105,10 @@ def to_text(value) -> str:
     if isinstance(value, float):
         return f"{value:.10g}" if value == int(value) else f"{value:.2f}"
     return str(value)
+
+
+def _limit(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
 
 
 class Runner:
@@ -247,40 +254,108 @@ class Runner:
         yield from self._move_exactly(-degrees if right else degrees, turn=True)
 
     def _move_exactly(self, target: float, turn: bool):
-        """Drive or turn, look how far it really was, and correct it.
+        """Drive or turn, look how far it really was, and correct it if it was clearly wrong.
 
-        The robot reacts late and rolls on after the stop. This learns how far, to stop earlier the next time.
-        What is still missing in the end is added to the next step, so that small errors do not add up.
+        A small rest is added to the next step instead, so that small errors do not add up.
         """
         if not target:
             return
-        robot = self.robot
         left = target + self._missing[turn]
         self._missing[turn] = 0.0
-        for _i in range(3):
-            sign, wanted = 1 if left > 0 else -1, abs(left)
-            early = robot.roll_on[turn]
-            if wanted <= max(early, EXACT[turn]):
-                break       # Too little to do it exactly.
-            moved, done = yield from self._move(wanted, sign, turn, tolerance=early, settle=True)
+        for _i in range(2):
+            sign = 1 if left > 0 else -1
+            kind = "turn" if turn else "forward" if left > 0 else "backward"
+            if self.robot.follows_orders[kind] and MIN_ORDER < abs(left) < (MAX_TURN_ORDER if turn else math.inf):
+                moved, done = yield from self._order(left, turn, kind)
+                left -= moved * sign
+                if not done:
+                    return
+                if self.robot.follows_orders[kind]:
+                    if abs(left) < EXACT[turn]:
+                        break
+                    continue
+                if abs(left) < EXACT[turn]:
+                    break
+                sign = 1 if left > 0 else -1
+            moved, done = yield from self._move(abs(left), sign, turn)
             left -= moved * sign
-            log.debug("Moved %.1f instead of %.1f", moved, wanted)
             if not done:
                 return      # Something is in the way.
-            robot.roll_on[turn] = min(15.0, max(1.0, early + 0.7 * (moved - wanted)))
-        self._missing[turn] = left
+            if abs(left) < EXACT[turn]:
+                break
+        # A lot is only missing if something was in the way.
+        self._missing[turn] = left if abs(left) < 3 * EXACT[turn] else 0.0
 
-    def _move(self, target: float, sign: int, turn: bool, speeds=None, tolerance: float = 0.0, settle=False):
-        """Drive or turn until the robot reports that it moved as far as the target.
+    def _order(self, target: float, turn: bool, kind: str):
+        """Let the robot drive or turn by itself. It measures its way without any delay, so it stops in time.
 
-        Returns how far it moved, and whether nothing was in the way. With settle, that includes how far it rolls on.
+        Returns how far it moved in the direction of the target, and whether nothing was in the way. If it does not do
+        what it should, this notes that in robot.follows_orders, so that _move() does it from now on.
+        """
+        robot = self.robot
+        speed = SPEEDS[self._speed][turn] * (WHEEL_EFFECT[True] if turn else 1.0)
+        last, sign, moved = robot.read(), 1 if target > 0 else -1, 0.0
+        if not robot.order_move(target, turn, speed):
+            return 0.0, False
+        start = changed = time.monotonic()
+        end = start + abs(target) / speed * 2 + 4.0
+        finished = False
+        try:
+            while True:
+                yield
+                now, clock = robot.read(), time.monotonic()
+                if turn:
+                    step = math.remainder(now.heading - last.heading, 360) * sign
+                else:
+                    angle = math.radians(now.heading)
+                    step = ((now.x - last.x) * math.cos(angle) + (now.y - last.y) * math.sin(angle)) * sign
+                last = now
+                if abs(step) < 60:
+                    moved += step
+                if abs(step) > 0.2:
+                    changed = clock
+                if moved < -8 or moved > abs(target) + 25 or clock > end:
+                    break
+                if clock - changed > (STILL_SECONDS if moved > 2 else ORDER_SECONDS):
+                    finished = True
+                    break
+            wrong = not finished or moved < min(5.0, abs(target) / 2)
+            if not turn and target > 0 and robot.at_edge:
+                return moved, False
+            log.info("Move: ordered %.1f, moved %.1f %s in %.1f s%s", abs(target), moved, "degrees" if turn else "mm",
+                     time.monotonic() - start, ", so the app steers from now on" if wrong else "")
+            if wrong:
+                robot.cancel_move()
+                robot.follows_orders[kind] = False
+                yield from self._wait(0.7)      # Until it has stopped for sure.
+                if turn:
+                    moved += math.remainder(robot.read().heading - last.heading, 360) * sign
+                else:
+                    now, angle = robot.read(), math.radians(last.heading)
+                    moved += ((now.x - last.x) * math.cos(angle) + (now.y - last.y) * math.sin(angle)) * sign
+            finished = True
+            return moved, True
+        finally:
+            if not finished:
+                robot.cancel_move()
+
+    def _move(self, target: float, sign: int, turn: bool, speeds=None):
+        """Drive or turn until the robot moved as far as the target.
+
+        Returns how far it moved, and whether nothing was in the way.
+
+        The robot reacts to a command up to half a second late. So this adds what is still to come from the last
+        commands to what the robot reports, and brakes early enough. It learns how late the robot is.
         """
         robot = self.robot
         gain = TURN_GAIN if turn else DRIVE_GAIN
-        tolerance = tolerance or (TURN_TOLERANCE if turn else DRIVE_TOLERANCE)
         top_speed = (speeds or SPEEDS[self._speed])[turn]
+        effect = robot.wheel_effect[turn]
         moved = drift = best = 0.0
         last = robot.read()
+        coming: deque[tuple[float, float]] = deque()    # When it was commanded, and how far it goes.
+        commanded = 0.0
+        reacted = False
 
         def measure() -> float:
             nonlocal moved, drift, last
@@ -299,31 +374,51 @@ class Runner:
                 return abs(step)
             return 0.0
 
-        progress_time = time.monotonic()
+        start = tick = progress_time = time.monotonic()
         try:
-            while target - moved > tolerance:
-                speed = max(MIN_SPEED, min(top_speed, (target - moved) * gain)) * sign
+            while True:
+                while coming and coming[0][0] < tick - robot.reaction:
+                    coming.popleft()
+                left = target - moved - sum(distance for _time, distance in coming)
+                if left < 0.5:
+                    break
+                speed = max(MIN_SPEED, min(top_speed, left * gain)) * sign
                 # When driving, steer against any drift to stay on a straight line.
                 steer = max(-10.0, min(10.0, drift * 1.5))
                 wheels = (-speed, speed) if turn else (speed + steer, speed - steer)
                 if not robot.run_wheels(*wheels):
                     return moved, False     # An edge. The program can go on with driving back.
                 yield
+                now = time.monotonic()
+                sent = robot.sent_wheels
+                way = abs(sent[1] - sent[0] if turn else sent[1] + sent[0]) / 2 * (now - tick)
+                coming.append((now, way * effect))
+                commanded += way
+                tick = now
                 measure()
+                if not reacted and moved > 1.0:
+                    reacted = True
+                    robot.reaction = _limit((robot.reaction + now - start) / 2, 0.05, 1.0)
                 if moved > best + 0.5:
                     best = moved
-                    progress_time = time.monotonic()
-                elif time.monotonic() - progress_time > STUCK_SECONDS:
+                    progress_time = now
+                elif now - progress_time > STUCK_SECONDS:
                     return moved, False
         finally:
             robot.run_wheels(0.0, 0.0)
         # Let the robot come to rest.
         still = time.monotonic()
-        end = still + 1.5
-        while time.monotonic() < end and time.monotonic() - still < (STILL_SECONDS if settle else 0.15):
+        end = still + 2.0
+        wait = max(STILL_SECONDS, robot.reaction) if moved < target - 1 else STILL_SECONDS
+        while time.monotonic() < end and time.monotonic() - still < wait:
             yield
-            if measure() > 0.2 and settle:
+            if measure() > 0.2:
                 still = time.monotonic()
+        if moved > 20 and commanded > 20:
+            usual = WHEEL_EFFECT[turn]
+            robot.wheel_effect[turn] = _limit((effect + moved / commanded) / 2, usual * 0.5, usual * 2)
+        log.info("Move: %.1f instead of %.1f %s, reacts after %.2f s, effect %.2f", moved, target,
+                 "degrees" if turn else "mm", robot.reaction, robot.wheel_effect[turn])
         return moved, True
 
     # Calibration
@@ -360,15 +455,16 @@ class Runner:
             before = yield from self._measure_angle()
             scales = []
             for sign in (1, -1):
-                # After a full turn, the cube must be where it was before.
+                # After a full turn, the cube must be where it was before. If it is not in sight, look around.
                 turned, after = 0.0, None
-                for degrees in (360, 25, -50):
-                    moved, done = yield from self._move(abs(degrees), sign if degrees > 0 else -sign, turn=True,
-                                                        settle=True)
+                for place in (360, 340, 380, 320, 400):
+                    way = place - turned
+                    moved, done = yield from self._move(abs(way), sign if way > 0 else -sign, turn=True)
                     if not done:
                         raise ProgramError(_("Something was in the way"))
-                    turned += moved if degrees > 0 else -moved
+                    turned += moved if way > 0 else -moved
                     after = yield from self._measure_angle()
+                    log.info("Calibration: turned %.1f, cube at %s, was at %s", turned, after, before)
                     if after is not None:
                         break
                 if before is None or after is None:
@@ -668,7 +764,7 @@ class Runner:
     def _turn_to(self, heading: float):
         turn = math.remainder(heading - self.robot.read().heading, 360)
         if abs(turn) > 1:
-            yield from self._move(abs(turn), 1 if turn > 0 else -1, turn=True, speeds=DOCK_SPEEDS, tolerance=1.0)
+            yield from self._move(abs(turn), 1 if turn > 0 else -1, turn=True, speeds=DOCK_SPEEDS)
 
     def _get_robuddy_sees(self, block):
         return self.watcher.find(block["fields"]["WHAT"]) is not None

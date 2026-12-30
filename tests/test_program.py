@@ -71,14 +71,52 @@ def test_turn(robot, result, degrees, direction, expected):  # noqa: F811
     assert math.degrees(robot._simulator.heading) == pytest.approx(expected, abs=5)
 
 
-def test_late_robot(robot, result):  # noqa: F811
-    """The robot rolls on after a stop. It has to learn how far."""
+@pytest.mark.parametrize("delay", [0.0, 0.25, 0.6])
+def test_late_robot(robot, result, delay):  # noqa: F811
+    """The robot reacts late. It has to brake early enough, and not drive back."""
     sim = robot._simulator
-    approach = sim.approach
-    sim.approach = lambda value, target, step: approach(value, target, step / 12 if step > 25 else step)
-    turn = _b("turn", {"DEG": 90}, DIR="left")
-    assert result.run([START, turn, turn, turn, turn], timeout=60) is None
-    assert math.degrees(sim.heading) == pytest.approx(360, abs=5)
+    sim.command_delay = delay
+    sim.takes_orders = 0
+    drive, turn = _b("drive", {"CM": 10}, DIR="forward"), _b("turn", {"DEG": 90}, DIR="left")
+    places, headings = [], []
+    result.runner.start(_build([START, drive, drive, drive, drive, drive, turn, turn, turn, turn]))
+    spin(lambda: places.append(sim.x) or headings.append(math.degrees(sim.heading)) or result.done, 60)
+    assert max(places) == pytest.approx(500, abs=8)
+    assert headings[-1] == pytest.approx(360, abs=5)
+    # Only the first step may go too far, while the delay is not known yet.
+    second = next(i for i, x in enumerate(places) if x > 150)
+    assert max(a - b for a, b in zip(places[second:], places[second + 1:], strict=False)) < 0.5
+    assert max(headings) < 366
+
+
+@pytest.mark.parametrize("takes_orders", [1, 0, -1])
+def test_orders(robot, result, takes_orders):  # noqa: F811
+    """The robot moves by itself. If it does not, or the wrong way, the app steers instead."""
+    sim = robot._simulator
+    sim.takes_orders = takes_orders
+    places, headings = [], []
+    result.runner.start(_build([
+        START, *[_b("drive", {"CM": 10}, DIR="forward")] * 3, _b("drive", {"CM": 20}, DIR="backward"),
+        _b("turn", {"DEG": 90}, DIR="left"), _b("turn", {"DEG": 45}, DIR="right")]))
+    spin(lambda: places.append(sim.x) or headings.append(math.degrees(sim.heading)) or result.done, 60)
+    assert sim.x == pytest.approx(100, abs=8)
+    # When the app has to steer, the first step may go a bit too far, while the delay is not known yet.
+    assert max(places) == pytest.approx(300, abs=5 if takes_orders == 1 else 25)
+    assert math.degrees(sim.heading) == pytest.approx(45, abs=4)
+    assert robot.follows_orders == dict.fromkeys(("forward", "backward", "turn"), takes_orders == 1)
+    if takes_orders == 1:
+        assert max(headings) < 91
+
+
+def test_stop_ends_an_order(robot, result):  # noqa: F811
+    sim = robot._simulator
+    result.runner.start(_build([START, _b("drive", {"CM": 100}, DIR="forward")]))
+    spin(lambda: sim.x > 50, 10)
+    result.runner.stop()
+    wait(0.6)
+    place = sim.x
+    wait(0.5)
+    assert sim.x == pytest.approx(place, abs=0.5) and place < 250
 
 
 def test_calibration(robot):  # noqa: F811

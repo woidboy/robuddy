@@ -170,8 +170,12 @@ class Robot(GObject.Object):
         self.animating = False
         self.carrying = False
         self.turn_scale = 1.0       # Real degrees for each degree that the robot reports, from the calibration.
-        # How far it goes on after it is told to stop: in mm when driving, in degrees when turning.
-        self.roll_on = {False: 2.0, True: 2.0}
+        # Learned while driving: seconds until a command shows an effect, and how far the robot moves
+        # for each mm of its wheels, in mm when driving and in degrees when turning.
+        self.reaction = 0.4
+        self.wheel_effect = {False: 1.0, True: 1.27}
+        # Whether the robot follows the orders of order_move(), for driving forward, driving backward and turning.
+        self.follows_orders = {"forward": True, "backward": True, "turn": True}
         self._camera_users: dict[str, bool] = {}
         self._camera = (False, False)
         self._cli: pycozmo.Client | None = None
@@ -485,6 +489,46 @@ class Robot(GObject.Object):
         self._wanted_wheels = wheels
         self._send_wheels()
         return allowed
+
+    def order_move(self, distance: float, turn: bool, speed: float) -> bool:
+        """Let the robot drive (in mm) or turn (in degrees) by itself, so that it stops in time without us.
+
+        The speed is in mm/s or degrees/s. Returns False if an edge is in the way.
+        """
+        cli = self._cli
+        if not cli or (not turn and distance > 0 and self.stop_at_edges and self._at_edge()):
+            return False
+        self._wheels = self._wanted_wheels = (0.0, 0.0)
+        if turn:
+            cli.conn.send(proto.TurnInPlace(
+                angle_rad=math.radians(distance), speed_rad_per_sec=math.radians(speed), accel_rad_per_sec2=6.0,
+                angle_tolerance_rad=math.radians(1.0), is_absolute=False))
+            return True
+        now = self.read()
+        angle = math.radians(now.heading)
+        cli.conn.send(proto.ClearPath())
+        cli.conn.send(proto.AppendPathSegLine(
+            from_x=now.x, from_y=now.y,
+            to_x=now.x + distance * math.cos(angle), to_y=now.y + distance * math.sin(angle),
+            speed_mmps=math.copysign(speed, distance), accel_mmps2=150.0, decel_mmps2=150.0))
+        cli.conn.send(proto.ExecutePath(event_id=1))
+        return True
+
+    def cancel_move(self) -> None:
+        """End what order_move() started."""
+        if self._cli:
+            self._cli.conn.send(proto.ClearPath())
+            self._wheels = self._wanted_wheels = (0.0, 0.0)
+            self._cli.drive_wheels(0.0, 0.0)
+
+    @property
+    def at_edge(self) -> bool:
+        return self.stop_at_edges and self._at_edge()
+
+    @property
+    def sent_wheels(self) -> tuple[float, float]:
+        """The wheel speeds that were sent last."""
+        return self._wheels
 
     def _send_wheels(self) -> None:
         """Send the newest wheel speeds, but not too often.

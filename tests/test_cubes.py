@@ -102,7 +102,7 @@ def test_slow_robot(robot):  # noqa: F811
     Runner(robot, on_finished=done.append).start(_build([_b("start"), _b("pick_up", WHAT="cube")]))
     spin(lambda: waiting.append(len(sim.commands)) or done, 60)
     assert sim.carried == KEYS[1]
-    assert max(waiting) < 5
+    assert max(waiting) < 9
 
 
 def test_gives_up_without_a_cube(robot):  # noqa: F811

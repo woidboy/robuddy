@@ -24,6 +24,7 @@ TABLE = 600.0           # Half the width of the table, in mm.
 CHARGER = 90.0          # The robot starts on the charger and leaves it after this distance.
 CHUNK = 1000
 COMMAND_RATE = 15       # Wheel commands per second that the robot works off. The others wait.
+COMMAND_DELAY = 0.4     # Seconds until the wheels react.
 PICTURE_DELAY = 0.25     # Pictures arrive late, as from the real robot over Wi-Fi.
 FOCAL = 290.0
 BALL = (520.0, 15.0, 80.0)               # Position and size of a red ball.
@@ -98,7 +99,11 @@ class Simulator(threading.Thread):
         self.wheels = [0.0, 0.0]
         self.target_wheels = [0.0, 0.0]
         self.command_rate = COMMAND_RATE
-        self.commands: list[list[float]] = []       # For the wheels.
+        self.command_delay = COMMAND_DELAY
+        self.takes_orders = 1       # 0 if it ignores them, -1 if it goes the wrong way.
+        self.order: list | None = None
+        self.path: tuple[float, float] | None = None
+        self.commands: list[tuple[float, list[float]]] = []     # When it takes effect, and the wheel speeds.
         self.next_command = 0.0
         self.head = self.target_head = 0.0
         self.lift = self.target_lift = pycozmo.MIN_LIFT_HEIGHT.mm
@@ -117,6 +122,10 @@ class Simulator(threading.Thread):
             proto.SyncTime: self.on_sync,
             proto.DriveWheels: self.on_drive,
             proto.StopAllMotors: self.on_stop,
+            proto.TurnInPlace: self.on_turn,
+            proto.AppendPathSegLine: self.on_line,
+            proto.ExecutePath: self.on_execute,
+            proto.ClearPath: self.on_clear_path,
             proto.SetHeadAngle: self.on_head,
             proto.MoveHead: lambda c, p: setattr(self, "head_speed", p.speed_rad_per_sec),
             proto.SetLiftHeight: self.on_lift,
@@ -182,10 +191,47 @@ class Simulator(threading.Thread):
             self.send(proto.ObjectAvailable(factory_id=factory_id, object_type=kind, rssi=-50))
 
     def on_drive(self, conn, pkt) -> None:
-        self.commands.append([pkt.lwheel_speed_mmps, pkt.rwheel_speed_mmps])
+        self.order = None
+        self.commands.append((time.monotonic() + self.command_delay, [pkt.lwheel_speed_mmps, pkt.rwheel_speed_mmps]))
+
+    # Orders: the robot drives or turns by itself.
+
+    def on_turn(self, conn, pkt) -> None:
+        self.give_order("turn", pkt.angle_rad, pkt.speed_rad_per_sec)
+
+    def on_line(self, conn, pkt) -> None:
+        self.path = math.hypot(pkt.to_x - pkt.from_x, pkt.to_y - pkt.from_y), pkt.speed_mmps
+
+    def on_execute(self, conn, pkt) -> None:
+        if self.path:
+            length, speed = self.path
+            self.give_order("drive", math.copysign(length, speed), abs(speed))
+
+    def on_clear_path(self, conn, pkt) -> None:
+        self.path = self.order = None
+
+    def give_order(self, kind: str, target: float, speed: float) -> None:
+        if self.takes_orders:
+            self.order = [kind, target * self.takes_orders, speed, time.monotonic() + self.command_delay]
+
+    def follow_order(self, dt: float) -> None:
+        if not self.order or time.monotonic() < self.order[3]:
+            return
+        kind, left, speed, _start = self.order
+        step = min(abs(left), max(0.1 if kind == "turn" else 5.0, min(speed, abs(left) * 6)) * dt)
+        step = math.copysign(step, left)
+        if kind == "turn":
+            self.heading += step
+        else:
+            self.x += step * math.cos(self.heading)
+            self.y += step * math.sin(self.heading)
+        self.order[1] -= step
+        if abs(self.order[1]) < 0.001:
+            self.order = None
 
     def on_stop(self, conn, pkt) -> None:
         self.commands.clear()
+        self.order = None
         self.target_wheels = [0.0, 0.0]
         self.head_speed = self.lift_speed = 0.0
         self.target_head, self.target_lift = self.head, self.lift
@@ -229,11 +275,12 @@ class Simulator(threading.Thread):
 
     def step(self, dt: float) -> None:
         self.next_command = max(0.0, self.next_command - dt)
-        if self.commands and self.next_command < dt / 2:
-            self.target_wheels = self.commands.pop(0)
+        if self.commands and self.next_command < dt / 2 and self.commands[0][0] <= time.monotonic():
+            self.target_wheels = self.commands.pop(0)[1]
             self.next_command += 1 / self.command_rate
         for i in range(2):
             self.wheels[i] = self.approach(self.wheels[i], self.target_wheels[i], 900 * dt)
+        self.follow_order(dt)
         left, right = self.wheels
         speed = (left + right) / 2
         self.heading += (right - left) / pycozmo.TRACK_WIDTH.mm * dt * 0.5
@@ -247,6 +294,7 @@ class Simulator(threading.Thread):
         if at_edge and not self.at_edge and self.stop_on_cliff:
             self.wheels = [0.0, 0.0]
             self.target_wheels = [0.0, 0.0]
+            self.order = None
         self.at_edge = at_edge
 
         if self.head_speed:
@@ -295,7 +343,7 @@ class Simulator(threading.Thread):
             status |= flags.CLIFF_DETECTED
         if abs(self.head - self.target_head) > 0.01 or abs(self.lift - self.target_lift) > 1:
             status |= flags.IS_MOVING
-        if any(self.wheels):
+        if any(self.wheels) or self.order:
             status |= flags.IS_MOVING | flags.ARE_WHEELS_MOVING
         lift = pycozmo.robot.LiftPosition(height=pycozmo.util.Distance(mm=self.lift))
         self.send(proto.RobotState(
