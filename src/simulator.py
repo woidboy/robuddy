@@ -281,6 +281,8 @@ class Simulator(threading.Thread):
             if lift_before < 40 <= self.lift and abs(sideways) < CATCH_SIDEWAYS and abs(turned) < CATCH_DEGREES:
                 self.carried = key
             elif gap < 0 and self.lift < 75:
+                # The lift is flat, so the cube turns until its side is flat against it.
+                cube[2] -= max(-0.05, min(0.05, math.radians(turned)))
                 cube[0] -= gap * cos
                 cube[1] -= gap * sin
 

@@ -37,15 +37,15 @@ TURN_TOLERANCE = 2.0        # degrees
 STUCK_SECONDS = 1.5
 # For picking up cubes. Distances are in mm, from the robot's center to the side of the cube.
 DOCK_HEAD = math.radians(-10)
-DOCK_SPEEDS = (45.0, 30.0)  # Driving and turning, in mm/s.
+DOCK_SPEEDS = (35.0, 25.0)  # Driving and turning, in mm/s.
+DOCK_IN_SPEED = 22.0        # For the last part, in mm/s.
 DOCK_DISTANCE = 28.0        # Where the lift has the cube.
-DOCK_PUSH = 12.0            # Drive a bit further, so that the cube sits against the lift.
-DOCK_NEAREST, DOCK_FARTHEST = 105, 230   # Where he lines up, in mm from the side.
+DOCK_PUSH = 15.0            # Drive a bit further, so that the cube sits against the lift.
+DOCK_BLIND = 65.0           # From here on, he drives without looking.
+DOCK_NEAREST, DOCK_FARTHEST = 100, 230   # Where he starts to drive in, in mm from the side.
 DOCK_PICTURES = 4           # To measure where the cube is.
-MAX_SIDE_ERROR = 2.5
-MAX_TURN_ERROR = 4.0        # Degrees
-SMALL_TURN_SPEED = 15.0     # mm/s
-STILL_SECONDS = 0.45        # The robot may react that late.
+MAX_ASKEW = 25.0            # Degrees
+MAX_SIDE_ERROR = 4.0        # mm
 DOCK_TRIES, DOCK_SECONDS = 3, 60
 PICTURE_SECONDS = 0.6       # Until a picture has arrived for sure.
 LOST_SECONDS = 1.5
@@ -135,7 +135,6 @@ class Runner:
             return
         self._variables: dict[str, object] = {}
         self._speed = "normal"
-        self._turn_early, self._turn_rate = 1.0, 25.0   # Degrees and degrees per second, learned while turning.
         self._tasks = {block["id"]: self._run_stack(block.get("next", {}).get("block")) for block in starts}
         self._connect_cubes(state)
         self._in_sight = {}
@@ -417,69 +416,76 @@ class Runner:
     def _dock(self, what: str):
         """Drive up to a side of a cube, until the lift is below it. Returns whether that worked.
 
-        The robot stands still to measure where the cube is, because pictures are a lot better then. If it
-        is not in line with the cube, it goes to a place in front of it, on the shortest way, and
-        measures again. If it is, it drives in and only steers a little.
+        The robot turns to the middle of the side and drives slowly towards it. Where the cube is can be seen
+        well, but not how it is turned. So the robot only goes around it if it stands very askew, and only
+        once. Otherwise, the cube turns by itself when the lift pushes against it.
         """
-        track, tries = cubes.CubeTrack(), 0
-        yield from self._turn_to_seen(what)
-        started = time.monotonic()
-        while time.monotonic() - started < DOCK_SECONDS:
-            if not (yield from self._measure(what, track)):
-                tries += 1
-                if tries > 2 or track.is_empty:
-                    log.info("Cube: lost")
-                    return False
-                # Too close, or it looks past the cube. Look at it from further away.
-                log.info("Cube: out of sight, step back")
-                x, y, _straight = track.get()
-                pose = self.robot.read()
-                yield from self._turn_to(math.degrees(math.atan2(y - pose.y, x - pose.x)))
-                yield from self._move(60.0, -1, turn=False, speeds=DOCK_SPEEDS)
-                continue
-            distance, sideways, turned = self._get_offset(track)
-            log.info("Cube %s: %.0f mm away, %.1f mm to the side, straight at %.1f degrees, picture %.0f ms late",
-                     track.number, distance, sideways, turned, self.robot.picture_age * 1000)
-            # From further away, there is enough room to correct a bit more on the way.
-            allowed = MAX_SIDE_ERROR * (2 if distance > 130 else 1)
-            if abs(sideways) < allowed and abs(turned) < MAX_TURN_ERROR and distance < 260:
-                if (yield from self._drive_in(what, track)):
-                    return True
-            elif abs(sideways) < allowed and distance < 260:
-                yield from self._turn_exactly_to(self.robot.read().heading + turned)
-            else:
-                yield from self._line_up(track)
-        log.info("Cube: gave up")
-        return False
-
-    def _turn_to_seen(self, what: str):
+        track, lined_up, lost = cubes.CubeTrack(), False, 0
         seen = self.watcher.get_latest(what)
         if seen:
             yield from self._turn_to(seen.heading)
+        started = time.monotonic()
+        while time.monotonic() - started < DOCK_SECONDS:
+            if not (yield from self._measure(what, track)):
+                lost += 1
+                if lost > 2 or track.is_empty:
+                    log.info("Cube: lost")
+                    return False
+                log.info("Cube: out of sight, step back")
+                yield from self._face(track)
+                yield from self._move(60.0, -1, turn=False, speeds=DOCK_SPEEDS)
+                continue
+            ahead, left, turned = self._get_offset(track)
+            log.info("Cube %s: %.0f mm ahead, %.1f mm to the left, turned by %.1f degrees, picture %.0f ms late",
+                     track.number, ahead, left, turned, self.robot.picture_age * 1000)
+            askew = abs(math.remainder(turned - math.degrees(math.atan2(left, ahead)), 360))
+            if askew > MAX_ASKEW and not lined_up:
+                lined_up = True
+                yield from self._line_up(track)
+                continue
+            yield from self._face(track)
+            if ahead < DOCK_NEAREST:
+                log.info("Cube: too close, step back")
+                yield from self._move(DOCK_NEAREST + 25 - ahead, -1, turn=False, speeds=DOCK_SPEEDS)
+                continue
+            if (yield from self._drive_in(what, track)):
+                return True
+        log.info("Cube: gave up")
+        return False
 
     def _measure(self, what: str, track: cubes.CubeTrack):
         """Stand still and measure where the cube is. Returns whether it is in sight."""
         self.robot.run_wheels(0.0, 0.0)
-        yield from self._settle()
+        yield from self._wait_for(lambda: not self.robot.moving, 1.0)
+        yield from self._wait(0.3)
         start = last = time.monotonic()
         count = 0
         while count < DOCK_PICTURES and time.monotonic() - start < LOST_SECONDS:
             picture = self.watcher.get_latest(what)
             if picture and picture.time > last:
                 last = picture.time
-                if not picture.pose.moving:
-                    track.add(picture.sides, picture.pose)
-                    count += 1
+                track.add(picture.sides, picture.pose)
+                count += 1
             yield
         return count >= 2
 
     def _get_offset(self, track: cubes.CubeTrack) -> tuple[float, float, float]:
-        """How far the side is away and to the left, in mm, and how far to turn left to look straight at it."""
+        """How far the side is ahead and to the left, in mm, and how far to turn left to look straight at it."""
         pose = self.robot.read()
         x, y, straight = track.get()
-        dx, dy, angle = x - pose.x, y - pose.y, math.radians(straight)
+        dx, dy, angle = x - pose.x, y - pose.y, math.radians(pose.heading)
         return (dx * math.cos(angle) + dy * math.sin(angle), dy * math.cos(angle) - dx * math.sin(angle),
                 math.remainder(straight - pose.heading, 360))
+
+    def _face(self, track: cubes.CubeTrack):
+        """Turn to the middle of the side. Driving in corrects the last few degrees."""
+        for _i in range(2):
+            ahead, left, _turned = self._get_offset(track)
+            turn = math.degrees(math.atan2(left, ahead))
+            if abs(turn) < 5:
+                return
+            yield from self._turn_to(self.robot.read().heading + turn)
+            yield from self._wait(0.3)
 
     def _line_up(self, track: cubes.CubeTrack):
         """Go to the place in front of the side that takes the least turning, forward or backward."""
@@ -487,7 +493,7 @@ class Runner:
         x, y, straight = track.get()
         angle = math.radians(straight)
         ways = []
-        for distance in range(DOCK_NEAREST, DOCK_FARTHEST, 5):
+        for distance in range(DOCK_NEAREST + 20, DOCK_FARTHEST, 5):
             dx = x - distance * math.cos(angle) - pose.x
             dy = y - distance * math.sin(angle) - pose.y
             length = math.hypot(dx, dy)
@@ -497,38 +503,48 @@ class Runner:
                 # Rather drive a bit more than turn so far that the cube is out of sight.
                 ways.append((sum(turns) + max(turns) + length * 0.4, heading, length, sign))
         _cost, heading, length, sign = min(ways)
-        log.info("Cube: line up, %.0f mm %s", length, "forward" if sign > 0 else "back")
-        yield from self._turn_exactly_to(heading, tolerance=3.0)
+        log.info("Cube: very askew, go around it, %.0f mm %s", length, "forward" if sign > 0 else "back")
+        yield from self._turn_to(heading)
         yield from self._move(length, sign, turn=False, speeds=DOCK_SPEEDS)
-        yield from self._turn_exactly_to(straight)
+        yield from self._face(track)
 
     def _drive_in(self, what: str, track: cubes.CubeTrack):
-        """Drive straight to the side. Returns False if it turns out on the way that it is not in line."""
+        """Drive slowly to the middle of the side. Returns False if the cube is not in the middle at the end."""
         robot = self.robot
-        progress, best, last = time.monotonic(), math.inf, 0.0
+        progress, best, last, last_log = time.monotonic(), math.inf, 0.0, 0.0
+        heading = None      # For the last bit, where the lift hides the cube.
         try:
             while True:
                 now = time.monotonic()
                 picture = self.watcher.get_latest(what)
-                if picture and picture.time != last:
+                if heading is None and picture and picture.time != last:
                     last = picture.time
                     track.add(picture.sides, picture.pose)
-                distance, sideways, turned = self._get_offset(track)
-                if 70 < distance < 90 and abs(sideways) > 2 * MAX_SIDE_ERROR:
-                    log.info("Cube: %.1f mm to the side on the way, line up again", sideways)
-                    return False
-                if distance < best - 1:
-                    progress, best = now, distance
-                # Push a bit further, so that the cube sits flat against the lift.
-                arrived = distance < DOCK_DISTANCE - DOCK_PUSH
-                if arrived or now - progress > 1.0:
-                    log.info("Cube: %s at %.0f mm, %.1f mm to the side, straight at %.1f degrees",
-                             "arrived" if arrived else "stuck", distance, sideways, turned)
+                ahead, left, turned = self._get_offset(track)
+                if now - last_log > 0.5:
+                    last_log = now
+                    log.info("Cube: drive in, %.0f mm ahead, %.1f mm to the left, turned by %.1f degrees",
+                             ahead, left, turned)
+                if heading is None and ahead < DOCK_BLIND:
+                    if abs(left) > MAX_SIDE_ERROR:
+                        log.info("Cube: not in the middle, step back")
+                        yield from self._move(70.0, -1, turn=False, speeds=DOCK_SPEEDS)
+                        return False
+                    heading = robot.read().heading + math.degrees(math.atan2(left, ahead + 30))
+                if ahead < best - 1:
+                    progress, best = now, ahead
+                # Push a bit further, so that the cube turns until it sits flat against the lift.
+                arrived = ahead < DOCK_DISTANCE - DOCK_PUSH
+                if arrived or now - progress > 1.5:
+                    log.info("Cube: %s", "arrived" if arrived else "stuck")
                     return True
+                if heading is None:
+                    error = math.degrees(math.atan2(left, ahead))
+                else:
+                    error = math.remainder(heading - robot.read().heading, 360)
                 # Gentle, so that it also works when the robot reacts late.
-                steer = max(-6.0, min(6.0, (turned + max(-6.0, min(6.0, sideways * 1.2))) * 0.6))
-                speed = DOCK_SPEEDS[0] if distance > 80 else 30.0
-                if not robot.run_wheels(speed - steer, speed + steer):
+                steer = max(-8.0, min(8.0, error * 0.8))
+                if not robot.run_wheels(DOCK_IN_SPEED - steer, DOCK_IN_SPEED + steer):
                     log.info("Cube: too close to an edge")
                     return False
                 yield
@@ -539,43 +555,6 @@ class Runner:
         turn = math.remainder(heading - self.robot.read().heading, 360)
         if abs(turn) > 1:
             yield from self._move(abs(turn), 1 if turn > 0 else -1, turn=True, speeds=DOCK_SPEEDS, tolerance=1.0)
-
-    def _turn_exactly_to(self, heading: float, tolerance: float = 1.5):
-        """Turn, look how far it went, and correct that, because the robot reacts late and turns too far."""
-        robot = self.robot
-        for _i in range(5):
-            before = robot.read().heading
-            turn = math.remainder(heading - before, 360)
-            if abs(turn) < tolerance:
-                return
-            sign = 1 if turn > 0 else -1
-            if abs(turn) > 12:
-                yield from self._move(abs(turn), sign, turn=True, speeds=DOCK_SPEEDS, tolerance=self._turn_early)
-                yield from self._settle()
-                too_far = math.remainder(robot.read().heading - heading, 360) * sign
-                self._turn_early = min(10.0, max(1.0, self._turn_early + 0.7 * too_far))
-                continue
-            # Small turns go by time. That does not depend on how late the robot reacts.
-            seconds = max(0.06, abs(turn) / self._turn_rate)
-            robot.run_wheels(-SMALL_TURN_SPEED * sign, SMALL_TURN_SPEED * sign)
-            try:
-                yield from self._wait(seconds)
-            finally:
-                robot.run_wheels(0.0, 0.0)
-            yield from self._settle()
-            turned = math.remainder(robot.read().heading - before, 360) * sign
-            self._turn_rate = min(60.0, max(8.0, (self._turn_rate + max(0.0, turned) / seconds) / 2))
-
-    def _settle(self):
-        """Wait until the robot stands still."""
-        end = time.monotonic() + 1.5
-        last, since = self.robot.read(), time.monotonic()
-        while time.monotonic() < end and time.monotonic() - since < STILL_SECONDS:
-            yield
-            now = self.robot.read()
-            turned = abs(math.remainder(now.heading - last.heading, 360))
-            if turned > 0.3 or math.hypot(now.x - last.x, now.y - last.y) > 0.5:
-                last, since = now, time.monotonic()
 
     def _get_robuddy_sees(self, block):
         return self.watcher.find(block["fields"]["WHAT"]) is not None
