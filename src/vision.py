@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from gi.repository import GLib
 
-from .cubes import FOCAL_LENGTH, CubeFinder, CubeSide
+from .cubes import LENS, CubeFinder, CubeSide, Lens
 from .robot import Pose
 
 log = logging.getLogger(__name__)
@@ -76,7 +76,7 @@ class Detector:
         self._cubes = None
 
     def detect(self, image, kinds, moving: bool = False, head: float = 0.0,
-               focal: float = FOCAL_LENGTH) -> dict[str, Detection]:
+               lens: Lens = LENS) -> dict[str, Detection]:
         cv2 = self.cv2
         rgb = np.asarray(image.convert("RGB"))
         height, width = rgb.shape[:2]
@@ -94,7 +94,7 @@ class Detector:
                 add("face", *max(faces, key=lambda face: face[2] * face[3])[:4])
         if any(kind in CUBES for kind in kinds):
             self._cubes = self._cubes or CubeFinder(cv2)
-            sides = self._cubes.find(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), head, focal)
+            sides = self._cubes.find(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), head, lens)
             # The nearest first. Of two sides of a cube, the one that faces the robot more.
             sides.sort(key=lambda side: side.forward + abs(side.turn))
             for kind in kinds:
@@ -189,14 +189,14 @@ class Watcher:
         if not self._kinds or self._busy:
             return      # Skip pictures while the last one is not done.
         self._busy = True
-        focal = self.robot.focal_length
+        lens = self.robot.lens
         kinds, generation, moving = self._kinds, self._generation, 0 <= pose.time - self._moved < SETTLE_SECONDS
 
         def work():
             found = {}
             try:
                 self._detector = self._detector or Detector()
-                found = self._detector.detect(image, kinds, moving, pose.head, focal)
+                found = self._detector.detect(image, kinds, moving, pose.head, lens)
             except Exception:
                 log.exception("Could not look at the picture")
             GLib.idle_add(self._finish, image, found, now, pose, generation)

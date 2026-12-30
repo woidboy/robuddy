@@ -88,7 +88,7 @@ If the connection fails although the Wi-Fi works, check for a VPN or a firewall 
 | `src/code_page.py`, `src/editor/` | The block editor: a web view with Blockly, which works offline |
 | `src/blocks.py`, `src/examples.py` | The blocks and the example programs |
 | `src/program.py` | Runs block programs. Has the speeds and tolerances for exact driving. |
-| `src/cubes.py` | Finds the cubes and measures where they are, from the frames on their sides. `data/cubes` has the symbols. |
+| `src/cubes.py` | Finds the cubes and measures where they are, from the frames on their sides. `data/cubes` has the symbols of all six sides. |
 | `src/vision.py` | Finds faces, colors and movement in the camera picture, with OpenCV |
 | `po/` | Translations. `po/de.po` is the German one. |
 | `src/joystick.py` | The stick widget |

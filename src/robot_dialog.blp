@@ -59,6 +59,18 @@ template $RobuddyRobotDialog: Adw.Dialog {
           title: _("Stop at Edges");
           subtitle: _("Turn this off if Cozmo stops on dark floors");
         }
+
+        Adw.ActionRow calibrate_row {
+          title: _("Calibrate Turning");
+          subtitle: _("Put Cozmo on the floor with a cube 20 cm in front of him. He turns around twice and measures with the cube how far he really turns.");
+
+          [suffix]
+          Gtk.Button calibrate_button {
+            label: _("Start");
+            valign: center;
+            clicked => $on_calibrate_clicked();
+          }
+        }
       }
 
       Adw.PreferencesGroup {

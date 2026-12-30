@@ -18,7 +18,7 @@ from pycozmo import protocol_encoder as proto
 from pycozmo.frame import Frame
 from pycozmo.protocol_declaration import MAX_SEQ, FrameType
 
-from .cubes import CUBE_SIZE, FRAME_SIZE, camera_position, find_images, project, side_points
+from .cubes import camera_position, CUBE_SIZE, find_images, FRAME_SIZE, Lens, project, side_points
 
 TABLE = 600.0           # Half the width of the table, in mm.
 CHARGER = 90.0          # The robot starts on the charger and leaves it after this distance.
@@ -51,9 +51,8 @@ def draw_side(number: int, mirrored: bool, color) -> Image.Image:
     for x in (0, size - corner):
         for y in (0, size - corner):
             draw.rectangle((x, y, x + corner, y + corner), fill=(61, 56, 70), outline=color, width=4)
-    symbol = Image.open(find_images() / f"{number}.png").convert("L").resize((round(FRAME_SIZE * 4),) * 2)
-    if mirrored:
-        symbol = symbol.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    symbol = Image.open(find_images() / f"{number}-{2 if mirrored else 1}.png")
+    symbol = symbol.convert("L").resize((round(FRAME_SIZE * 4),) * 2)
     image.paste(symbol, ((size - symbol.width) // 2,) * 2)
     return image
 
@@ -95,6 +94,7 @@ class Simulator(threading.Thread):
         self.carried: int | None = None
         self.sides = {(key, mirrored): draw_side(number, mirrored, cube[4])
                       for number, (key, cube) in enumerate(CUBES.items(), 1) for mirrored in (False, True)}
+        self.gyro = 1.0         # Degrees that it reports for each real one.
         self.wheels = [0.0, 0.0]
         self.target_wheels = [0.0, 0.0]
         self.command_rate = COMMAND_RATE
@@ -301,7 +301,7 @@ class Simulator(threading.Thread):
         self.send(proto.RobotState(
             timestamp=self.now(),
             pose_origin_id=1, pose_x=self.x, pose_y=self.y,
-            pose_angle_rad=math.remainder(self.heading, math.tau),
+            pose_angle_rad=math.remainder(self.heading * self.gyro, math.tau),
             lwheel_speed_mmps=self.wheels[0], rwheel_speed_mmps=self.wheels[1],
             head_angle_rad=self.head, lift_angle_rad=lift.angle.radians,
             accel_x=9806.65 * math.sin(self.head), accel_z=9806.65 * math.cos(self.head),
@@ -344,7 +344,7 @@ class Simulator(threading.Thread):
         # The bar of the lift crosses the picture when it is halfway up, or when Cozmo looks down.
         _offset, height = camera_position(self.head)
         up = self.lift - pycozmo.MIN_LIFT_HEIGHT.mm + 10 - height
-        bar = project(np.array([[27, 32, up + 3], [27, -32, up - 3]], float), self.head, FOCAL)
+        bar = project(np.array([[27, 32, up + 3], [27, -32, up - 3]], float), self.head, Lens(FOCAL))
         if bar[0][1] < 240 and bar[1][1] > 0 and bar[1][1] > bar[0][1]:
             draw.rectangle((*bar[0], *bar[1]), fill=(36, 31, 49))
         return image if self.color else image.convert("L")
@@ -364,7 +364,7 @@ class Simulator(threading.Thread):
                 relative = direction - self.heading
                 if forward > 35 and forward * math.cos(relative) + left * math.sin(relative) > 5:
                     points = side_points(forward, left, bottom + CUBE_SIZE / 2 - height, relative, CUBE_SIZE)
-                    visible.append((forward, key, i % 2 == 1, project(points, self.head, FOCAL)))
+                    visible.append((forward, key, i % 2 == 1, project(points, self.head, Lens(FOCAL))))
         for _forward, key, mirrored, corners in sorted(visible, key=lambda side: -side[0]):
             side = self.sides[key, mirrored]
             if np.abs(corners).max() > 1500:

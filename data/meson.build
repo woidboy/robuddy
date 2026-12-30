@@ -32,7 +32,11 @@ install_data('icons/hicolor/symbolic/apps/robuddy-symbolic.svg',
   install_dir: datadir / 'icons/hicolor/symbolic/apps',
 )
 
-install_data('cubes/1.png', 'cubes/2.png', 'cubes/3.png', install_dir: pkgdatadir / 'cubes')
+foreach number : ['1', '2', '3']
+  foreach side : ['top', '1', '2', '3', '4', 'bottom']
+    install_data('cubes' / number + '-' + side + '.png', install_dir: pkgdatadir / 'cubes')
+  endforeach
+endforeach
 
 desktop_validate = find_program('desktop-file-validate', required: false)
 if desktop_validate.found()

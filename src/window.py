@@ -60,6 +60,7 @@ class RobuddyWindow(Adw.ApplicationWindow):
         self.banner.connect("button-clicked", lambda _b: self.robot.leave_charger())
         self.settings.connect("changed::stop-at-edges", lambda *_: self.robot.set_stop_at_edges(
             self.settings.get_boolean("stop-at-edges")))
+        self.robot.turn_scale = self.settings.get_double("turn-scale")
         self.robot.stop_at_edges = self.settings.get_boolean("stop-at-edges")
 
         self.robot.connect("notify::state", lambda *_: self._on_state_changed())

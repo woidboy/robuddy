@@ -23,7 +23,7 @@ import soundfile
 from PIL import Image
 from pycozmo import event, protocol_encoder as proto
 
-from .cubes import FOCAL_LENGTH
+from .cubes import LENS, Lens
 
 log = logging.getLogger(__name__)
 
@@ -169,6 +169,9 @@ class Robot(GObject.Object):
         self.max_speed = 120.0
         self.animating = False
         self.carrying = False
+        self.turn_scale = 1.0       # Real degrees for each degree that the robot reports, from the calibration.
+        # How far it goes on after it is told to stop: in mm when driving, in degrees when turning.
+        self.roll_on = {False: 2.0, True: 2.0}
         self._camera_users: dict[str, bool] = {}
         self._camera = (False, False)
         self._cli: pycozmo.Client | None = None
@@ -554,11 +557,14 @@ class Robot(GObject.Object):
     # Camera
 
     @property
-    def focal_length(self) -> float:
-        """The focal length of this robot's camera in pixels. Each was measured in the factory."""
+    def lens(self) -> Lens:
+        """The focal length and the middle of this robot's camera. Each camera was measured in the factory."""
         config = self._cli.camera_config if self._cli else None
-        length = config.focal_length.x if config else 0.0
-        return length if 230 < length < 350 else FOCAL_LENGTH
+        if not config or config.width != 320:
+            return LENS
+        lens = Lens(config.focal_length.x, config.center.x, config.center.y)
+        good = 230 < lens.focal < 350 and abs(lens.x - LENS.x) < 40 and abs(lens.y - LENS.y) < 40
+        return lens if good else LENS
 
     def set_camera(self, enabled: bool, color: bool = False, user: str = "drive") -> None:
         """Say whether one part of the app needs the camera. It runs while any part does."""

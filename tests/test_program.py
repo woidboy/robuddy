@@ -71,6 +71,33 @@ def test_turn(robot, result, degrees, direction, expected):  # noqa: F811
     assert math.degrees(robot._simulator.heading) == pytest.approx(expected, abs=5)
 
 
+def test_late_robot(robot, result):  # noqa: F811
+    """The robot rolls on after a stop. It has to learn how far."""
+    sim = robot._simulator
+    approach = sim.approach
+    sim.approach = lambda value, target, step: approach(value, target, step / 12 if step > 25 else step)
+    turn = _b("turn", {"DEG": 90}, DIR="left")
+    assert result.run([START, turn, turn, turn, turn], timeout=60) is None
+    assert math.degrees(sim.heading) == pytest.approx(360, abs=5)
+
+
+def test_calibration(robot):  # noqa: F811
+    pytest.importorskip("cv2")
+    sim, done = robot._simulator, []
+    sim.gyro = 1.06
+    for i, cube in enumerate(sim.cubes.values()):
+        cube[:] = [-1000 - 200 * i, 0, 0] if i else [220, 10, 0.1]
+    runner = Runner(robot, on_finished=done.append)
+    runner.calibrate()
+    spin(lambda: done, 60)
+    assert done == [None]
+    assert robot.turn_scale == pytest.approx(1 / 1.06, abs=0.008)
+    before = sim.heading
+    runner.start(_build([START, _b("turn", {"DEG": 90}, DIR="left")]))
+    spin(lambda: len(done) > 1, 20)
+    assert math.degrees(sim.heading - before) == pytest.approx(90, abs=4)
+
+
 def test_square(robot, result):  # noqa: F811
     sim = robot._simulator
     assert result.run([START, _builtin("controls_repeat_ext", {"TIMES": 4, "DO": [

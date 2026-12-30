@@ -3,7 +3,8 @@ import math
 import pytest
 from test_robot import robot, spin  # noqa: F401  (robot is a fixture)
 
-from robuddy.cubes import CubeFinder, camera_position
+from robuddy.cubes import (FRAME_SIZE, SIDES, CubeFinder, Lens, _locate, camera_position, find_images, project,
+                           side_points)
 from robuddy.examples import _b, _build, get_examples
 from robuddy.program import DOCK_HEAD, Runner
 
@@ -37,6 +38,24 @@ def test_position(robot, number, distance, left, turn):  # noqa: F811
     assert side.turn == pytest.approx(turn, abs=6 if distance < 300 else 20)
     assert side.forward + camera_position(sim.head)[0] == pytest.approx(distance - 22.5 * math.cos(angle), rel=0.04)
     assert side.left == pytest.approx(left - 22.5 * math.sin(angle), abs=5)
+
+
+@pytest.mark.parametrize("number", [1, 2, 3])
+@pytest.mark.parametrize("side", SIDES)
+def test_symbols(number, side):
+    """Every side of every cube is recognized, also when it is small."""
+    image = cv2.imread(str(find_images() / f"{number}-{side}.png"), cv2.IMREAD_GRAYSCALE)
+    picture = cv2.copyMakeBorder(cv2.resize(image, (32, 32), interpolation=cv2.INTER_AREA), 90, 118, 120, 168,
+                                 cv2.BORDER_CONSTANT, value=225)
+    assert [found.number for found in CubeFinder(cv2).find(picture, DOCK_HEAD)] == [number]
+
+
+def test_lens():
+    """The robot tells where the middle of its camera is."""
+    lens = Lens(300.0, 170.0, 112.0)
+    place = (150.0, -20.0, -15.0, 0.2)
+    found, error = _locate(project(side_points(*place, FRAME_SIZE), DOCK_HEAD, lens), DOCK_HEAD, lens)
+    assert error < 0.01 and list(found) == pytest.approx(place, abs=0.1)
 
 
 def test_no_cube(robot):  # noqa: F811

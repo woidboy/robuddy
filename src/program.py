@@ -35,6 +35,8 @@ TURN_GAIN = 1.5             # mm/s of speed for each degree that is left.
 DRIVE_TOLERANCE = 2.0       # mm
 TURN_TOLERANCE = 2.0        # degrees
 STUCK_SECONDS = 1.5
+STILL_SECONDS = 0.35        # Without movement, until the robot has really stopped.
+EXACT = {False: 3.0, True: 2.0}     # Do not correct less than this, in mm and in degrees.
 # For picking up cubes. Distances are in mm, from the robot's center to the side of the cube.
 DOCK_HEAD = math.radians(-10)
 DOCK_SPEEDS = (35.0, 25.0)  # Driving and turning, in mm/s.
@@ -43,12 +45,12 @@ DOCK_DISTANCE = 28.0        # Where the lift has the cube.
 DOCK_PUSH = 15.0            # Drive a bit further, so that the cube sits against the lift.
 DOCK_BLIND = 65.0           # From here on, he drives without looking.
 DOCK_NEAREST, DOCK_FARTHEST = 100, 230   # Where he starts to drive in, in mm from the side.
-DOCK_PICTURES = 4           # To measure where the cube is.
-MAX_ASKEW = 25.0            # Degrees
+DOCK_PICTURES = 8           # To measure where the cube is.
+MAX_ASKEW = 12.0            # Degrees. The lift can turn the cube that much.
 MAX_SIDE_ERROR = 4.0        # mm
 DOCK_TRIES, DOCK_SECONDS = 3, 60
 PICTURE_SECONDS = 0.6       # Until a picture has arrived for sure.
-LOST_SECONDS = 1.5
+LOST_SECONDS = 2.0
 SIGHT_PAUSE = 1.5           # Seconds out of sight before something counts as seen again.
 
 COMPARE = {"EQ": operator.eq, "NEQ": operator.ne, "LT": operator.lt, "LTE": operator.le,
@@ -133,14 +135,18 @@ class Runner:
         if sights and not vision.available():
             self.on_finished(ProgramError(_("The camera blocks need OpenCV, which is not installed")))
             return
-        self._variables: dict[str, object] = {}
-        self._speed = "normal"
+        self._reset()
         self._tasks = {block["id"]: self._run_stack(block.get("next", {}).get("block")) for block in starts}
         self._connect_cubes(state)
         self._in_sight = {}
         self.watcher.start(sights)
         self.running = True
         self._timer = GLib.timeout_add(TICK_MS, self._tick)
+
+    def _reset(self) -> None:
+        self._variables: dict[str, object] = {}
+        self._speed = "normal"
+        self._missing = {False: 0.0, True: 0.0}     # Of the last step, in mm and in degrees.
 
     def stop(self) -> None:
         if self._timer:
@@ -233,21 +239,66 @@ class Runner:
     def _do_robuddy_drive(self, block):
         distance = min(MAX_CM, abs(self._number(block, "CM"))) * 10
         backward = (block["fields"]["DIR"] == "backward") != (self._number(block, "CM") < 0)
-        yield from self._move(distance, -1 if backward else 1, turn=False)
+        yield from self._move_exactly(-distance if backward else distance, turn=False)
 
     def _do_robuddy_turn(self, block):
-        degrees = min(MAX_DEGREES, abs(self._number(block, "DEG")))
+        degrees = min(MAX_DEGREES, abs(self._number(block, "DEG"))) / self.robot.turn_scale
         right = (block["fields"]["DIR"] == "right") != (self._number(block, "DEG") < 0)
-        yield from self._move(degrees, -1 if right else 1, turn=True)
+        yield from self._move_exactly(-degrees if right else degrees, turn=True)
 
-    def _move(self, target: float, sign: int, turn: bool, speeds=None, tolerance: float = 0.0):
-        """Drive or turn until the robot reports that it moved as far as the target."""
+    def _move_exactly(self, target: float, turn: bool):
+        """Drive or turn, look how far it really was, and correct it.
+
+        The robot reacts late and rolls on after the stop. This learns how far, to stop earlier the next time.
+        What is still missing in the end is added to the next step, so that small errors do not add up.
+        """
+        if not target:
+            return
+        robot = self.robot
+        left = target + self._missing[turn]
+        self._missing[turn] = 0.0
+        for _i in range(3):
+            sign, wanted = 1 if left > 0 else -1, abs(left)
+            early = robot.roll_on[turn]
+            if wanted <= max(early, EXACT[turn]):
+                break       # Too little to do it exactly.
+            moved, done = yield from self._move(wanted, sign, turn, tolerance=early, settle=True)
+            left -= moved * sign
+            log.debug("Moved %.1f instead of %.1f", moved, wanted)
+            if not done:
+                return      # Something is in the way.
+            robot.roll_on[turn] = min(15.0, max(1.0, early + 0.7 * (moved - wanted)))
+        self._missing[turn] = left
+
+    def _move(self, target: float, sign: int, turn: bool, speeds=None, tolerance: float = 0.0, settle=False):
+        """Drive or turn until the robot reports that it moved as far as the target.
+
+        Returns how far it moved, and whether nothing was in the way. With settle, that includes how far it rolls on.
+        """
         robot = self.robot
         gain = TURN_GAIN if turn else DRIVE_GAIN
         tolerance = tolerance or (TURN_TOLERANCE if turn else DRIVE_TOLERANCE)
         top_speed = (speeds or SPEEDS[self._speed])[turn]
         moved = drift = best = 0.0
         last = robot.read()
+
+        def measure() -> float:
+            nonlocal moved, drift, last
+            now = robot.read()
+            rotation = math.remainder(now.heading - last.heading, 360)
+            if turn:
+                step = rotation * sign
+            else:
+                angle = math.radians(now.heading)
+                step = ((now.x - last.x) * math.cos(angle) + (now.y - last.y) * math.sin(angle)) * sign
+                drift += rotation
+            last = now
+            # The position jumps when the robot is picked up and put down. Skip that.
+            if abs(step) < 60:
+                moved += step
+                return abs(step)
+            return 0.0
+
         progress_time = time.monotonic()
         try:
             while target - moved > tolerance:
@@ -256,28 +307,88 @@ class Runner:
                 steer = max(-10.0, min(10.0, drift * 1.5))
                 wheels = (-speed, speed) if turn else (speed + steer, speed - steer)
                 if not robot.run_wheels(*wheels):
-                    return      # An edge. The program can go on with driving back.
+                    return moved, False     # An edge. The program can go on with driving back.
                 yield
-                now = robot.read()
-                rotation = math.remainder(now.heading - last.heading, 360)
-                if turn:
-                    step = rotation * sign
-                else:
-                    angle = math.radians(now.heading)
-                    step = ((now.x - last.x) * math.cos(angle) + (now.y - last.y) * math.sin(angle)) * sign
-                    drift += rotation
-                last = now
-                # The position jumps when the robot is picked up and put down. Skip that.
-                if abs(step) < 60:
-                    moved += step
+                measure()
                 if moved > best + 0.5:
                     best = moved
                     progress_time = time.monotonic()
                 elif time.monotonic() - progress_time > STUCK_SECONDS:
-                    return
+                    return moved, False
         finally:
             robot.run_wheels(0.0, 0.0)
-        yield from self._wait(0.15)     # Let the robot come to rest.
+        # Let the robot come to rest.
+        still = time.monotonic()
+        end = still + 1.5
+        while time.monotonic() < end and time.monotonic() - still < (STILL_SECONDS if settle else 0.15):
+            yield
+            if measure() > 0.2 and settle:
+                still = time.monotonic()
+        return moved, True
+
+    # Calibration
+
+    def calibrate(self) -> None:
+        """Measure with a cube how far the robot really turns, and set robot.turn_scale."""
+        self.stop()
+        if not vision.available():
+            self.on_finished(ProgramError(_("The camera blocks need OpenCV, which is not installed")))
+            return
+        self._reset()
+        self._tasks = {"calibration": self._calibrate()}
+        self.watcher.start({"cube"})
+        self.running = True
+        self._timer = GLib.timeout_add(TICK_MS, self._tick)
+
+    def _calibrate(self):
+        robot = self.robot
+        robot.set_head(DOCK_HEAD)
+        robot.move_lift_to(0.0, 0.5)
+        self.watcher.set_sharp(True)
+        track = cubes.CubeTrack()
+        try:
+            yield from self._wait(0.8)
+            if not (yield from self._search("cube")):
+                raise ProgramError(_("Cozmo does not see a cube"))
+            yield from self._turn_to(self.watcher.get_latest("cube").heading)
+            if not (yield from self._measure("cube", track)):
+                raise ProgramError(_("Cozmo does not see a cube"))
+            yield from self._face(track)
+            ahead = self._get_offset(track)[0]
+            if ahead < DOCK_NEAREST + 20:       # Else the lift hits the cube while turning.
+                yield from self._move(DOCK_NEAREST + 40 - ahead, -1, turn=False, speeds=DOCK_SPEEDS)
+            before = yield from self._measure_angle()
+            scales = []
+            for sign in (1, -1):
+                # After a full turn, the cube must be where it was before.
+                turned, after = 0.0, None
+                for degrees in (360, 25, -50):
+                    moved, done = yield from self._move(abs(degrees), sign if degrees > 0 else -sign, turn=True,
+                                                        settle=True)
+                    if not done:
+                        raise ProgramError(_("Something was in the way"))
+                    turned += moved if degrees > 0 else -moved
+                    after = yield from self._measure_angle()
+                    if after is not None:
+                        break
+                if before is None or after is None:
+                    raise ProgramError(_("Cozmo lost sight of the cube"))
+                scales.append((360 + (before - after) * sign) / turned)
+                before = after
+            log.info("Calibration: %.3f to the left, %.3f to the right", *scales)
+            if abs(scales[0] - scales[1]) > 0.04 or not 0.8 < sum(scales) / 2 < 1.25:
+                raise ProgramError(_("The measurements do not match. Try it again on a flat floor."))
+            robot.turn_scale = sum(scales) / 2
+        finally:
+            self.watcher.set_sharp(False)
+
+    def _measure_angle(self):
+        """How many degrees to the left the cube is, or None if it is out of sight."""
+        track = cubes.CubeTrack()
+        if not (yield from self._measure("cube", track)):
+            return None
+        ahead, left, _turned = self._get_offset(track)
+        return math.degrees(math.atan2(left, ahead))
 
     def _do_robuddy_speed(self, block):
         self._speed = block["fields"]["SPEED"]
@@ -336,6 +447,7 @@ class Runner:
     def _do_robuddy_look_at(self, block):
         """Turn and tilt the head until something is in the middle of the picture."""
         what = block["fields"]["WHAT"]
+        self._missing[True] = 0.0
         for _i in range(3):
             since = time.monotonic() + (PICTURE_SECONDS if _i else 0.0)
             yield from self._wait_for(lambda: self.watcher.find(what, since), 2.0)
@@ -357,6 +469,7 @@ class Runner:
         what, robot = block["fields"]["WHAT"], self.robot
         if robot.carrying:
             return
+        self._missing = {False: 0.0, True: 0.0}
         self.watcher.set_sharp(True)
         try:
             for _i in range(DOCK_TRIES):
@@ -417,10 +530,11 @@ class Runner:
         """Drive up to a side of a cube, until the lift is below it. Returns whether that worked.
 
         The robot turns to the middle of the side and drives slowly towards it. Where the cube is can be seen
-        well, but not how it is turned. So the robot only goes around it if it stands very askew, and only
+        well, but not how it is turned. So the robot only goes around it if it stands askew, and only
         once. Otherwise, the cube turns by itself when the lift pushes against it.
         """
         track, lined_up, lost = cubes.CubeTrack(), False, 0
+        log.info("Cube: lens %.1f, %.1f, %.1f", *self.robot.lens)
         seen = self.watcher.get_latest(what)
         if seen:
             yield from self._turn_to(seen.heading)
@@ -503,7 +617,7 @@ class Runner:
                 # Rather drive a bit more than turn so far that the cube is out of sight.
                 ways.append((sum(turns) + max(turns) + length * 0.4, heading, length, sign))
         _cost, heading, length, sign = min(ways)
-        log.info("Cube: very askew, go around it, %.0f mm %s", length, "forward" if sign > 0 else "back")
+        log.info("Cube: askew, go around it, %.0f mm %s", length, "forward" if sign > 0 else "back")
         yield from self._turn_to(heading)
         yield from self._move(length, sign, turn=False, speeds=DOCK_SPEEDS)
         yield from self._face(track)

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: robuddy\n"
 "Report-Msgid-Bugs-To: https://github.com/woidboy/robuddy/issues\n"
-"POT-Creation-Date: 2026-12-27 16:38+0100\n"
+"POT-Creation-Date: 2026-12-30 20:12+0100\n"
 "PO-Revision-Date: 2026-12-26 22:00+0000\n"
 "Last-Translator: woidboy\n"
 "Language-Team: German\n"
@@ -58,7 +58,6 @@ msgstr "Die Lichter von Rucksack und Würfeln einfärben"
 msgid "Build your own programs from blocks, made for kids and everyone else"
 msgstr "Eigene Programme aus Blöcken bauen, für Kinder und alle anderen"
 
-#. Gtk.License.GPL_3_0
 #: data/robuddy.metainfo.xml.in:18 src/main.py:73
 msgid ""
 "Robuddy is an independent project. It is not affiliated with the makers of Cozmo. The app and its "
@@ -88,63 +87,59 @@ msgid "All controls fit on a phone"
 msgstr "Alles passt auch auf ein Handy"
 
 #: data/robuddy.metainfo.xml.in:66
-msgid "Cozmo recognizes his cubes with the camera, and can pick them up and put them down"
-msgstr "Cozmo erkennt seine Würfel mit der Kamera und kann sie hochheben und absetzen"
-
-#: data/robuddy.metainfo.xml.in:73
 msgid "Now also in German"
 msgstr "Jetzt auch auf Deutsch"
 
-#: data/robuddy.metainfo.xml.in:74
+#: data/robuddy.metainfo.xml.in:67
 msgid "Camera blocks: react to faces, colors and movement"
 msgstr "Kamera-Blöcke: auf Gesichter, Farben und Bewegung reagieren"
 
-#: data/robuddy.metainfo.xml.in:75
+#: data/robuddy.metainfo.xml.in:68
 msgid "Animations have their own group, with all of Cozmo’s animations to choose from"
 msgstr "Animationen haben eine eigene Gruppe, in der alle Animationen von Cozmo zur Wahl stehen"
 
-#: data/robuddy.metainfo.xml.in:82
+#: data/robuddy.metainfo.xml.in:75
 msgid "New Code page: build programs from colorful blocks, made for kids and everyone else"
 msgstr "Neue Seite „Code“: Programme aus bunten Blöcken bauen, für Kinder und alle anderen"
 
-#: data/robuddy.metainfo.xml.in:83
+#: data/robuddy.metainfo.xml.in:76
 msgid "Blocks for exact driving and turning, faces, lights, animations, notes, loops and more"
 msgstr ""
 "Blöcke für genaues Fahren und Drehen, Gesichter, Lichter, Animationen, Töne, Schleifen und mehr"
 
-#: data/robuddy.metainfo.xml.in:84
+#: data/robuddy.metainfo.xml.in:77
 msgid "Programs can start when a cube is tapped"
 msgstr "Programme können starten, wenn ein Würfel angetippt wird"
 
-#: data/robuddy.metainfo.xml.in:85
+#: data/robuddy.metainfo.xml.in:78
 msgid "Five example programs"
 msgstr "Fünf Beispielprogramme"
 
-#: data/robuddy.metainfo.xml.in:91
+#: data/robuddy.metainfo.xml.in:84
 msgid "First release."
 msgstr "Erste Veröffentlichung."
 
-#: data/robuddy.metainfo.xml.in:93
+#: data/robuddy.metainfo.xml.in:86
 msgid "Drive with a touch stick, the mouse or the keyboard, with a live camera picture"
 msgstr "Mit dem Finger, der Maus oder der Tastatur fahren, mit Live-Kamerabild"
 
-#: data/robuddy.metainfo.xml.in:94
+#: data/robuddy.metainfo.xml.in:87
 msgid "Move the head and the lift, and save photos"
 msgstr "Kopf und Lift bewegen und Fotos speichern"
 
-#: data/robuddy.metainfo.xml.in:95
+#: data/robuddy.metainfo.xml.in:88
 msgid "24 faces, and any text on the display"
 msgstr "24 Gesichter und beliebiger Text auf dem Display"
 
-#: data/robuddy.metainfo.xml.in:96
+#: data/robuddy.metainfo.xml.in:89
 msgid "Play sound files and Cozmo’s original animations"
 msgstr "Klangdateien und Cozmos Original-Animationen abspielen"
 
-#: data/robuddy.metainfo.xml.in:97
+#: data/robuddy.metainfo.xml.in:90
 msgid "Colors and effects for the lights of the backpack and the cubes"
 msgstr "Farben und Effekte für die Lichter von Rucksack und Würfeln"
 
-#: data/robuddy.metainfo.xml.in:98
+#: data/robuddy.metainfo.xml.in:91
 msgid "A simulated robot to try the app without a Cozmo"
 msgstr "Ein simulierter Roboter, um die App ohne Cozmo auszuprobieren"
 
@@ -675,7 +670,7 @@ msgstr "Zufallszahl von %1 bis %2"
 msgid "Hello!"
 msgstr "Hallo!"
 
-#: src/blocks.py:193
+#: src/blocks.py:193 src/robot_dialog.blp:69 src/robot_dialog.py:80
 msgid "Start"
 msgstr "Start"
 
@@ -819,7 +814,7 @@ msgstr "Name"
 msgid "Get the animations from the main menu first"
 msgstr "Lade zuerst die Animationen über das Hauptmenü"
 
-#: src/code_page.py:411
+#: src/code_page.py:411 src/robot_dialog.py:80
 msgid "Stop"
 msgstr "Stopp"
 
@@ -1096,31 +1091,47 @@ msgstr "Klangdatei abspielen"
 msgid "Could not play this file"
 msgstr "Diese Datei konnte nicht abgespielt werden"
 
-#: src/program.py:92
+#: src/program.py:101
 msgid "yes"
 msgstr "ja"
 
-#: src/program.py:92
+#: src/program.py:101
 msgid "no"
 msgstr "nein"
 
-#: src/program.py:123
+#: src/program.py:132
 msgid "Begin with a block from “Start”"
 msgstr "Beginne mit einem Block aus „Start“"
 
-#: src/program.py:127
+#: src/program.py:136 src/program.py:335
 msgid "The camera blocks need OpenCV, which is not installed"
 msgstr "Die Kamera-Blöcke benötigen OpenCV, das nicht installiert ist"
 
-#: src/program.py:209
+#: src/program.py:222
 msgid "This program needs a newer version of Robuddy"
 msgstr "Dieses Programm benötigt eine neuere Version von Robuddy"
 
-#: src/program.py:531
+#: src/program.py:352 src/program.py:355
+msgid "Cozmo does not see a cube"
+msgstr "Cozmo sieht keinen Würfel"
+
+#: src/program.py:369
+msgid "Something was in the way"
+msgstr "Etwas war im Weg"
+
+#: src/program.py:375
+msgid "Cozmo lost sight of the cube"
+msgstr "Cozmo hat den Würfel aus den Augen verloren"
+
+#: src/program.py:380
+msgid "The measurements do not match. Try it again on a flat floor."
+msgstr "Die Messungen passen nicht zusammen. Versuche es noch einmal auf einem ebenen Boden."
+
+#: src/program.py:748
 msgid "Cannot divide by zero"
 msgstr "Durch null kann man nicht teilen"
 
-#: src/program.py:533
+#: src/program.py:750
 msgid "This number is too big"
 msgstr "Diese Zahl ist zu groß"
 
@@ -1132,7 +1143,7 @@ msgstr "Animationen und Klänge"
 msgid "_Download"
 msgstr "_Herunterladen"
 
-#: src/resources_dialog.blp:65 src/window.py:120
+#: src/resources_dialog.blp:65 src/window.py:121
 msgid "_Close"
 msgstr "_Schließen"
 
@@ -1189,47 +1200,73 @@ msgstr "An Kanten anhalten"
 msgid "Turn this off if Cozmo stops on dark floors"
 msgstr "Schalte das aus, wenn Cozmo auf dunklem Boden anhält"
 
-#: src/robot_dialog.blp:66 src/window.blp:149
+#: src/robot_dialog.blp:64
+msgid "Calibrate Turning"
+msgstr "Drehen kalibrieren"
+
+#: src/robot_dialog.blp:65
+msgid ""
+"Put Cozmo on the floor with a cube 20 cm in front of him. He turns around twice and measures with "
+"the cube how far he really turns."
+msgstr ""
+"Stelle Cozmo auf den Boden und einen Würfel 20 cm vor ihn. Er dreht sich zweimal im Kreis und "
+"misst am Würfel, wie weit er sich wirklich dreht."
+
+#: src/robot_dialog.blp:78 src/window.blp:149
 msgid "_Disconnect"
 msgstr "Verbindung _trennen"
 
 #. Translators: Battery voltage.
-#: src/robot_dialog.py:31
+#: src/robot_dialog.py:39
 #, python-brace-format
 msgid "{:.2f} V"
 msgstr "{:.2f} V"
 
-#: src/robot_dialog.py:33
+#: src/robot_dialog.py:41
 #, python-brace-format
 msgid "{}, charging"
 msgstr "{}, wird geladen"
 
-#: src/robot_dialog.py:35
+#: src/robot_dialog.py:43
 #, python-brace-format
 msgid "{}, low"
 msgstr "{}, fast leer"
 
-#: src/robot_dialog.py:38
+#: src/robot_dialog.py:46
 msgid "On the charger"
 msgstr "Auf der Ladestation"
 
-#: src/robot_dialog.py:40
+#: src/robot_dialog.py:48
 msgid "In the air"
 msgstr "In der Luft"
 
-#: src/robot_dialog.py:42
+#: src/robot_dialog.py:50
 msgid "At an edge"
 msgstr "An einer Kante"
 
-#: src/robot_dialog.py:44
+#: src/robot_dialog.py:52
 msgid "On the ground"
 msgstr "Auf dem Boden"
 
 #. Translators: Position in centimeters and heading in degrees.
-#: src/robot_dialog.py:47
+#: src/robot_dialog.py:55
 #, python-brace-format
 msgid "{x:.0f} cm, {y:.0f} cm, {heading:.0f}°"
 msgstr "{x:.0f} cm, {y:.0f} cm, {heading:.0f}°"
+
+#: src/robot_dialog.py:62
+msgid "Stopped"
+msgstr "Gestoppt"
+
+#: src/robot_dialog.py:65
+msgid "Cozmo is measuring…"
+msgstr "Cozmo misst …"
+
+#. Translators: The number is an angle, like 94.
+#: src/robot_dialog.py:75
+#, python-brace-format
+msgid "Done. Without the correction, a turn of 90° was really {:.0f}°."
+msgstr "Fertig. Ohne Korrektur waren 90° in Wirklichkeit {:.0f}°."
 
 #: src/shortcuts-dialog.blp:6
 msgid "Driving"
@@ -1283,7 +1320,7 @@ msgstr "Beenden"
 msgid "Stop Everything"
 msgstr "Alles anhalten"
 
-#: src/window.blp:79 src/window.py:175
+#: src/window.blp:79 src/window.py:176
 msgid "_Drive Off"
 msgstr "_Losfahren"
 
@@ -1299,19 +1336,19 @@ msgstr "Lichter"
 msgid "Cozmo"
 msgstr "Cozmo"
 
-#: src/window.py:67
+#: src/window.py:68
 msgid "Cozmo stopped at an edge. Back away from it."
 msgstr "Cozmo hat an einer Kante angehalten. Fahre rückwärts davon weg."
 
-#: src/window.py:68
+#: src/window.py:69
 msgid "Lost the connection to Cozmo"
 msgstr "Die Verbindung zu Cozmo wurde unterbrochen"
 
-#: src/window.py:117
+#: src/window.py:118
 msgid "Could Not Reach Cozmo"
 msgstr "Cozmo ist nicht erreichbar"
 
-#: src/window.py:118
+#: src/window.py:119
 msgid ""
 "Check that this device is on Cozmo’s Wi-Fi network, that Cozmo is awake, and that no other device "
 "is connected to it."
@@ -1319,14 +1356,14 @@ msgstr ""
 "Prüfe, ob dieses Gerät mit Cozmos WLAN verbunden ist, ob Cozmo wach ist und ob kein anderes Gerät "
 "mit ihm verbunden ist."
 
-#: src/window.py:145
+#: src/window.py:146
 msgid "Controlling Cozmo"
 msgstr "Steuert Cozmo"
 
-#: src/window.py:173
+#: src/window.py:174
 msgid "Cozmo’s battery is low"
 msgstr "Cozmos Akku ist fast leer"
 
-#: src/window.py:175
+#: src/window.py:176
 msgid "Cozmo is on the charger"
 msgstr "Cozmo ist auf der Ladestation"
